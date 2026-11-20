@@ -145,6 +145,16 @@ function main(config) {
     interval: 86400,
   };
 
+  // NTP 时间服务器规则集：Claude Code 会用 NTP 判断时区，NTP 直连会泄露本地时区触发风控
+  config["rule-providers"]["category-ntp"] = {
+    type: "http",
+    behavior: "domain",
+    format: "mrs",
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ntp.mrs",
+    path: "./ruleset/category-ntp.mrs",
+    interval: 86400,
+  };
+
   // 6. 置顶 AI 分流规则（全覆盖网页端 + 桌面客户端 + CLI Agent 工具；非 AI 流量继续走下方原机场规则）
   const aiRules = [
     // OpenAI / ChatGPT 网页 & 桌面端 / Codex CLI / Sora
@@ -157,10 +167,37 @@ function main(config) {
     "DOMAIN-SUFFIX,openai.auth0.com," + AI_GROUP_NAME,
 
     // Anthropic / Claude 网页 & 桌面端 / Claude Code CLI
+    // （anthropic.com 后缀已覆盖 api / console / mcp / workbench / cdn 等子域名）
     "DOMAIN-SUFFIX,anthropic.com," + AI_GROUP_NAME,
     "DOMAIN-SUFFIX,claude.ai," + AI_GROUP_NAME,
     "DOMAIN-SUFFIX,claude.com," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,clau.de," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,claudemcpclient.com," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,claudemcpcontent.com," + AI_GROUP_NAME,
     "DOMAIN-SUFFIX,claudeusercontent.com," + AI_GROUP_NAME,
+    // Claude CDN / 认证 / 博客（精确域名，后缀规则抓不到）
+    "DOMAIN,servd-anthropic-website.b-cdn.net," + AI_GROUP_NAME,
+    "DOMAIN,anthropic.com.cdn.cloudflare.net," + AI_GROUP_NAME,
+    "DOMAIN,anthropic.auth0.com," + AI_GROUP_NAME,
+    "DOMAIN,anthropic-com.ghost.io," + AI_GROUP_NAME,
+
+    // Claude 监控 / 遥测 / 第三方 widget：上报 IP 必须与 Claude 主请求一致，否则触发风控
+    // 注意：sentry / intercom / datadog 也被其他软件共用，启用后这些软件的对应流量也会走家宽；
+    // 只想走核心 AI 域名的话，可整段删掉本节。
+    "DOMAIN-SUFFIX,sentry.io," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,statsigapi.net," + AI_GROUP_NAME,
+    "DOMAIN,browser-intake-us5-datadoghq.com," + AI_GROUP_NAME,
+    "DOMAIN-KEYWORD,datadog," + AI_GROUP_NAME,
+    "DOMAIN-KEYWORD,sift," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,intercom.io," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,intercomcdn.com," + AI_GROUP_NAME,
+    "DOMAIN,cdn.usefathom.com," + AI_GROUP_NAME,
+
+    // Claude KYC 身份核验（遇到 KYC 时才用得上；maps.googleapis.com 是通用地图接口，
+    // 启用会把所有应用的地图请求都拉进家宽，需要时再取消注释）
+    "DOMAIN-SUFFIX,withpersona.com," + AI_GROUP_NAME,
+    "DOMAIN-SUFFIX,frompersona.com," + AI_GROUP_NAME,
+    // "DOMAIN,maps.googleapis.com," + AI_GROUP_NAME,
 
     // Google Antigravity 客户端 / Gemini 网页 & CLI / AI Studio / Cloud Code 私有后端
     "DOMAIN-SUFFIX,antigravity.google," + AI_GROUP_NAME,
@@ -212,6 +249,15 @@ function main(config) {
 
     // 官方远程 AI 规则库兜底
     "RULE-SET,ai-non-cn," + AI_GROUP_NAME,
+
+    // NTP 时间同步走同一出口（UDP，需确保链路 UDP 可用；时区与出口地区一致，防风控）
+    "RULE-SET,category-ntp," + AI_GROUP_NAME,
+
+    // Anthropic 自有 IP 段 / ASN 兜底：域名规则漏配时（DoH、ECH 加密 SNI、直连 IP 等）
+    // 按 IP 段兜住，保证不泄露。no-resolve 避免对每个域名反查 IP，降低开销。
+    "IP-CIDR,160.79.104.0/21," + AI_GROUP_NAME + ",no-resolve",
+    "IP-CIDR6,2607:6bc0::/32," + AI_GROUP_NAME + ",no-resolve",
+    "IP-ASN,399358," + AI_GROUP_NAME + ",no-resolve",
   ];
 
   config.rules = [...aiRules, ...config.rules];
