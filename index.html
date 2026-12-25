@@ -1,0 +1,2713 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0D6E5B">
+<title>Clash AI Chain · 多端代理防泄漏与住宅链式配置生成器</title>
+<meta name="description" content="纯本地浏览器生成 Clash Verge Rev / Clash Party / FlClash / Clash Mi / Shadowrocket / Surge / Loon 配置，兼顾零 DNS 泄漏、TUN 满速、AI 住宅双跳与 Apple 外区生态，内置在线出口与 WebRTC 体检。">
+<style>
+  :root {
+    --bg: #F5F6F2;
+    --surface: #FFFFFF;
+    --surface-2: #EEF1EB;
+    --surface-3: #E4E9E0;
+    --text: #141918;
+    --muted: #4E5B57;
+    --faint: #6D7A75;
+    --line: #DDE3DA;
+    --line-strong: #C5CFC2;
+    --accent: #0D6E5B;
+    --accent-hover: #095446;
+    --accent-ink: #FFFFFF;
+    --accent-soft: rgba(13, 110, 91, 0.09);
+    --accent-line: rgba(13, 110, 91, 0.28);
+    --ok: #0E7A56;
+    --ok-soft: rgba(14, 122, 86, 0.10);
+    --ok-line: rgba(14, 122, 86, 0.28);
+    --warn: #A85B06;
+    --warn-soft: rgba(168, 91, 6, 0.10);
+    --warn-line: rgba(168, 91, 6, 0.30);
+    --err: #B83232;
+    --err-soft: rgba(184, 50, 50, 0.10);
+    --err-line: rgba(184, 50, 50, 0.28);
+    --code-bg: #121716;
+    --code-fg: #E6ECEA;
+    --header-bg: rgba(245, 246, 242, 0.88);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    --text-h2: 1.125rem;
+    --text-body: 0.9375rem;
+    --text-sm: 0.8125rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0C100F;
+      --surface: #131918;
+      --surface-2: #1A2220;
+      --surface-3: #222C2A;
+      --text: #EEF3F1;
+      --muted: #A4B2AE;
+      --faint: #7A8985;
+      --line: #232D2B;
+      --line-strong: #32403D;
+      --accent: #22B597;
+      --accent-hover: #2CD0AF;
+      --accent-ink: #071A16;
+      --accent-soft: rgba(34, 181, 151, 0.14);
+      --accent-line: rgba(34, 181, 151, 0.34);
+      --ok: #34D399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-line: rgba(52, 211, 153, 0.30);
+      --warn: #FBBF24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-line: rgba(251, 191, 36, 0.30);
+      --err: #F87171;
+      --err-soft: rgba(248, 113, 113, 0.14);
+      --err-line: rgba(248, 113, 113, 0.30);
+      --code-bg: #080B0A;
+      --code-fg: #E6ECEA;
+      --header-bg: rgba(12, 16, 15, 0.88);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0C100F;
+    --surface: #131918;
+    --surface-2: #1A2220;
+    --surface-3: #222C2A;
+    --text: #EEF3F1;
+    --muted: #A4B2AE;
+    --faint: #7A8985;
+    --line: #232D2B;
+    --line-strong: #32403D;
+    --accent: #22B597;
+    --accent-hover: #2CD0AF;
+    --accent-ink: #071A16;
+    --accent-soft: rgba(34, 181, 151, 0.14);
+    --accent-line: rgba(34, 181, 151, 0.34);
+    --ok: #34D399;
+    --ok-soft: rgba(52, 211, 153, 0.14);
+    --ok-line: rgba(52, 211, 153, 0.30);
+    --warn: #FBBF24;
+    --warn-soft: rgba(251, 191, 36, 0.14);
+    --warn-line: rgba(251, 191, 36, 0.30);
+    --err: #F87171;
+    --err-soft: rgba(248, 113, 113, 0.14);
+    --err-line: rgba(248, 113, 113, 0.30);
+    --code-bg: #080B0A;
+    --code-fg: #E6ECEA;
+    --header-bg: rgba(12, 16, 15, 0.88);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  code, pre, input[type="text"], input[type="password"], input[type="number"], textarea, select {
+    font-family: var(--mono);
+  }
+  code {
+    font-size: 0.88em;
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+  }
+
+  /* Sticky compact single-line header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--header-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 20px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-weight: 800;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .nav-links a {
+    color: var(--muted);
+    white-space: nowrap;
+    transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .icon-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    height: 32px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    font-family: var(--sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .icon-btn:hover { border-color: var(--line-strong); color: var(--text); text-decoration: none; }
+
+  /* Main workspace container */
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 28px 20px 72px;
+  }
+
+  .intro {
+    margin-bottom: 24px;
+  }
+  .intro h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .intro p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 65ch;
+  }
+
+  /* Step Sections */
+  .step-section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    scroll-margin-top: 72px;
+  }
+  .step-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .step-head h2 {
+    margin: 0;
+    font-size: var(--text-h2);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-num {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: var(--text-sm);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  .step-meta {
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .section-note {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: var(--text-body);
+  }
+
+  /* Connected Segmented Controls */
+  .seg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .seg button .dot-on {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* Form grids */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr) 120px;
+    gap: 14px 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .field label {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .field input[type="text"],
+  .field input[type="password"],
+  .field input[type="number"],
+  .field select {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--text-sm);
+    transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  .pass-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .pass-box input { padding-right: 54px; }
+  .pass-toggle {
+    position: absolute;
+    right: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .pass-toggle:hover { color: var(--text); background: var(--surface-3); }
+
+  .quick-parse {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .quick-parse input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+  .quick-parse input:focus { outline: none; border-style: solid; border-color: var(--accent); background: var(--surface); }
+
+  .inline-checks {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .inline-checks label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .inline-checks input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Collapsible advanced sections (clean dividers, no nested box walls) */
+  details.fold {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  details.fold > summary {
+    cursor: pointer;
+    font-size: var(--text-body);
+    font-weight: 700;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::after {
+    content: "展开";
+    font-size: var(--text-sm);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  details.fold[open] > summary::after { content: "收起"; }
+  details.fold .fold-body { margin-top: 14px; }
+
+  /* Feature Switch List (Step 2) */
+  .switch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 28px;
+  }
+  .switch-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .switch-row:last-child { border-bottom-color: var(--line); }
+  .switch-info strong {
+    display: block;
+    font-size: var(--text-body);
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .switch-info span {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .toggle {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex: none;
+    margin-top: 2px;
+  }
+  .toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
+    background: var(--line-strong);
+    transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toggle input:checked + .toggle-track { background: var(--accent); }
+  .toggle input:checked + .toggle-track::after { transform: translateX(18px); }
+  .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Output & Guide Layout (Step 3) */
+  .client-guide {
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .client-guide h3 {
+    margin: 0 0 8px;
+    font-size: var(--text-body);
+    font-weight: 800;
+  }
+  .client-guide ol {
+    margin: 0;
+    padding-left: 20px;
+    font-size: var(--text-body);
+    color: var(--text);
+  }
+  .client-guide li { margin-bottom: 4px; }
+  .client-guide li:last-child { margin-bottom: 0; }
+
+  .code-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .code-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn-primary {
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--sans);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-secondary {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-secondary:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  pre.code-view {
+    margin: 0;
+    padding: 16px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    max-height: 440px;
+    overflow: auto;
+    tab-size: 2;
+  }
+
+  /* Diagnostics Workbench (Step 4) */
+  .diag-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .diag-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .diag-table th,
+  .diag-table td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .diag-table th {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .diag-table td.mono { font-family: var(--mono); font-size: var(--text-sm); }
+  .status-cell {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .status-idle { background: var(--surface-2); color: var(--muted); }
+  .status-ok { background: var(--ok-soft); color: var(--ok); }
+  .status-warn { background: var(--warn-soft); color: var(--warn); }
+  .status-err { background: var(--err-soft); color: var(--err); }
+
+  .checklist {
+    list-style: none;
+    padding: 0;
+    margin: 18px 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+  }
+  .checklist li label {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: var(--text-sm);
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  .checklist li input {
+    margin-top: 3px;
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+    flex: none;
+  }
+  .checklist li input:checked + span { text-decoration: line-through; opacity: 0.72; }
+
+  .footer {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px 20px 48px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border: 1px solid var(--line-strong);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+    .step-section { padding: 18px 16px; }
+    .form-grid, .form-grid-3, .switch-grid, .checklist {
+      grid-template-columns: 1fr;
+    }
+    .diag-table th:nth-child(4),
+    .diag-table td:nth-child(4) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">AC</span>
+      <span>Clash AI Chain</span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#step-nodes">节点配置</a>
+      <a href="#step-options">分流开关</a>
+      <a href="#step-export">多端生成</a>
+      <a href="#step-diag">在线体检</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="icon-btn" href="https://github.com/NotProLab/clash-verge-ai-chain" target="_blank" rel="noopener">GitHub</a>
+      <button type="button" class="icon-btn" id="themeBtn">浅色/深色</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <div class="intro">
+    <h1>多端零泄漏分流与 AI 住宅链式配置生成器</h1>
+    <p>所有节点凭据仅在你的浏览器本地拼接生成，绝不上传服务器。未购买住宅代理时保持留空即可开箱使用防 DNS 泄漏与 TUN 满速方案，填入住宅代理后自动启用双跳链式分流。</p>
+  </div>
+
+  <!-- STEP 1: NODES -->
+  <section class="step-section" id="step-nodes">
+    <div class="step-head">
+      <h2><span class="step-num">1</span>填写代理节点（可选，留空即开箱模式）</h2>
+      <span class="step-meta" id="nodeSummary">当前状态：无家宽开箱即用</span>
+    </div>
+
+    <div class="seg-row">
+      <div class="seg" role="tablist" aria-label="住宅地区选择" id="regionTabs">
+        <button type="button" role="tab" data-region="TW" aria-selected="true">TW 台湾住宅</button>
+        <button type="button" role="tab" data-region="UK" aria-selected="false">UK 英国住宅</button>
+        <button type="button" role="tab" data-region="JP" aria-selected="false">JP 日本住宅</button>
+        <button type="button" role="tab" data-region="US" aria-selected="false">US 美国住宅</button>
+      </div>
+      <button type="button" class="btn-secondary" id="clearRegionBtn">清空当前地区</button>
+    </div>
+
+    <div class="quick-parse">
+      <input type="text" id="quickPaste" placeholder="快捷解析：粘贴 http://user:pass@host:port 或 host:port:user:pass 回车自动填充">
+      <button type="button" class="btn-secondary" id="parseBtn">解析填充</button>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="field">
+        <label for="resType">协议类型</label>
+        <select id="resType">
+          <option value="http">HTTP / HTTPS</option>
+          <option value="socks5">SOCKS5</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="resServer">服务器 IP 或域名</label>
+        <input type="text" id="resServer" placeholder="例如 198.51.100.10 或 edge.example.com">
+      </div>
+      <div class="field">
+        <label for="resPort">端口</label>
+        <input type="number" id="resPort" min="1" max="65535" placeholder="10800">
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-top: 14px;">
+      <div class="field">
+        <label for="resUser">账号（免密 / Token 域名可留空）</label>
+        <input type="text" id="resUser" placeholder="username">
+      </div>
+      <div class="field">
+        <label for="resPass">密码（免密可留空）</label>
+        <div class="pass-box">
+          <input type="password" id="resPass" placeholder="password">
+          <button type="button" class="pass-toggle" id="passToggle">显示</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="inline-checks">
+      <label id="tlsWrap"><input type="checkbox" id="resTls"> 启用 TLS（HTTPS 代理必选）</label>
+      <label id="udpWrap"><input type="checkbox" id="resUdp"> 启用 UDP ASSOCIATE（仅确认 SOCKS5 支持时勾选）</label>
+    </div>
+
+    <details class="fold">
+      <summary>机场主组名 / Clash Mi 订阅链接 / 可选自建 VPS（高级项）</summary>
+      <div class="fold-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="airportGroup">机场主选择组名（留空自动识别）</label>
+            <input type="text" id="airportGroup" placeholder="例如 节点选择 / Proxy / 🚀 节点选择">
+          </div>
+          <div class="field">
+            <label for="subUrl">机场订阅链接（Clash Mi / 完整 YAML 专用，可选）</label>
+            <input type="text" id="subUrl" placeholder="https://your-airport.example/subscribe?token=...">
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 14px;">
+          <div class="field">
+            <label for="vpsServer">自建 VLESS Reality VPS 地址（可选）</label>
+            <input type="text" id="vpsServer" placeholder="例如 2400:xxxx::1 或 IPv4">
+          </div>
+          <div class="field">
+            <label for="vpsPort">VPS 端口</label>
+            <input type="number" id="vpsPort" value="443" min="1" max="65535">
+          </div>
+          <div class="field">
+            <label for="vpsUuid">UUID</label>
+            <input type="text" id="vpsUuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+          </div>
+          <div class="field">
+            <label for="vpsSni">SNI (servername)</label>
+            <input type="text" id="vpsSni" value="www.microsoft.com">
+          </div>
+          <div class="field">
+            <label for="vpsPbk">Reality Public Key</label>
+            <input type="text" id="vpsPbk" placeholder="public-key">
+          </div>
+          <div class="field">
+            <label for="vpsSid">Reality Short ID</label>
+            <input type="text" id="vpsSid" placeholder="short-id">
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- STEP 2: FEATURE SWITCHES -->
+  <section class="step-section" id="step-options">
+    <div class="step-head">
+      <h2><span class="step-num">2</span>选择分流策略与防泄漏开关</h2>
+      <span class="step-meta">所有修改即时同步到下方配置</span>
+    </div>
+
+    <div class="switch-grid">
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>全场景 AI 与 CLI Agent 走住宅</strong>
+          <span>覆盖 ChatGPT、Codex、Claude、Claude Code、Gemini、Antigravity、Cursor、Windsurf、Copilot，不拉入整个 google.com</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optAi" checked><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>海外高风控社交走住宅</strong>
+          <span>X / Twitter、Facebook / Instagram / Threads、Reddit、TikTok、Discord 统一走住宅出口</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optSocial" checked><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>Telegram 独立省流量分组</strong>
+          <span>默认走主线路（看大视频零耗家宽、保留语音通话），含官方全量 CIDR，面板可一键切住宅</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optTgSplit" checked><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>Mac / iOS Apple 外区独立分流</strong>
+          <span>29 条 Apple News、国际地图、TV+ 与 ls.apple.com 域名自动优先美/英/加/澳机场节点</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optApple" checked><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>国内创作平台强制直连</strong>
+          <span>置顶头条号 / 字节系与小红书创作中心 23 条直连规则，防止机场漏判导致打不开或异地风控</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optDomestic" checked><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>Claude 支付与过盾同源模式</strong>
+          <span>注册账号、绑卡订阅或频繁弹 Cloudflare 盾时临时开启，纳入 Stripe、hCaptcha、reCAPTCHA 与 Yoti</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optClaudePay"><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>阻断 Anthropic IPv6（稳走 IPv4 住宅）</strong>
+          <span>启用住宅代理时阻断 2607:6bc0::/32，避免纯 IPv4 家宽出口遇到 IPv6 卡顿或走漏</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optBlockV6" checked><span class="toggle-track"></span></span>
+      </label>
+
+      <label class="switch-row">
+        <div class="switch-info">
+          <strong>严格 Fail-Closed 与防泄漏保护</strong>
+          <span>拦截浏览器 WebRTC STUN 与 AI/社交 UDP 回落；开启严格模式后未填住宅时默认 REJECT 不回退机房 IP</span>
+        </div>
+        <span class="toggle"><input type="checkbox" id="optFailClosed"><span class="toggle-track"></span></span>
+      </label>
+    </div>
+  </section>
+
+  <!-- STEP 3: DEVICE & CLIENT EXPORT -->
+  <section class="step-section" id="step-export">
+    <div class="step-head">
+      <h2><span class="step-num">3</span>选择终端设备与代理软件，一键获取配置</h2>
+      <span class="step-meta" id="activeClientMeta">Mihomo 内核 · v1.3.3</span>
+    </div>
+
+    <div class="seg-row">
+      <div class="seg" role="tablist" aria-label="终端设备" id="deviceTabs">
+        <button type="button" role="tab" data-device="macos" aria-selected="true">macOS</button>
+        <button type="button" role="tab" data-device="ios" aria-selected="false">iPhone / iPad</button>
+        <button type="button" role="tab" data-device="windows" aria-selected="false">Windows</button>
+        <button type="button" role="tab" data-device="android" aria-selected="false">Android</button>
+        <button type="button" role="tab" data-device="linux" aria-selected="false">Linux</button>
+      </div>
+    </div>
+
+    <div class="seg-row">
+      <div class="seg" role="tablist" aria-label="代理软件" id="clientTabs"></div>
+      <div class="seg" role="tablist" aria-label="配置文件切换" id="fileTabs" style="display:none;"></div>
+    </div>
+
+    <div class="client-guide" id="clientGuide"></div>
+
+    <div class="code-toolbar">
+      <span class="step-meta" id="fileInfo">文件名：Script.js</span>
+      <div class="code-actions">
+        <button type="button" class="btn-secondary" id="downloadBtn">下载文件</button>
+        <button type="button" class="btn-primary" id="copyBtn">一键复制配置</button>
+      </div>
+    </div>
+
+    <pre class="code-view"><code id="codeOutput"></code></pre>
+  </section>
+
+  <!-- STEP 4: LIVE DIAGNOSTICS -->
+  <section class="step-section" id="step-diag">
+    <div class="step-head">
+      <h2><span class="step-num">4</span>在线实时出口与防泄漏体检台</h2>
+      <span class="step-meta">应用配置并「关闭全部连接」后点击开始体检</span>
+    </div>
+
+    <div class="diag-bar">
+      <div class="inline-checks" style="margin-top: 0;">
+        <label><input type="checkbox" id="maskIpCheck"> 隐藏 IP（一键打码，方便截图分享）</label>
+      </div>
+      <button type="button" class="btn-primary" id="runDiagBtn">开始实时体检</button>
+    </div>
+
+    <table class="diag-table">
+      <thead>
+        <tr>
+          <th style="width: 22%;">检测项目</th>
+          <th style="width: 24%;">出口 IP / 检测值</th>
+          <th style="width: 18%;">状态</th>
+          <th>归属与分析说明</th>
+        </tr>
+      </thead>
+      <tbody id="diagBody">
+        <tr>
+          <td><strong>普通海外出口</strong></td>
+          <td class="mono" id="d-global-ip">待检测</td>
+          <td><span class="status-cell status-idle" id="d-global-st">未运行</span></td>
+          <td id="d-global-desc">请求 1.1.1.1/cdn-cgi/trace 检查主线路出口</td>
+        </tr>
+        <tr>
+          <td><strong>Claude 出口</strong></td>
+          <td class="mono" id="d-claude-ip">待检测</td>
+          <td><span class="status-cell status-idle" id="d-claude-st">未运行</span></td>
+          <td id="d-claude-desc">请求 claude.ai/cdn-cgi/trace 核对是否走住宅出口并与主线路隔离</td>
+        </tr>
+        <tr>
+          <td><strong>出口 ASN / ISP</strong></td>
+          <td class="mono" id="d-isp-ip">待检测</td>
+          <td><span class="status-cell status-idle" id="d-isp-st">未运行</span></td>
+          <td id="d-isp-desc">查询当前公网出口所属国家与运营商组织</td>
+        </tr>
+        <tr>
+          <td><strong>WebRTC 泄漏检测</strong></td>
+          <td class="mono" id="d-rtc-ip">待检测</td>
+          <td><span class="status-cell status-idle" id="d-rtc-st">未运行</span></td>
+          <td id="d-rtc-desc">通过 STUN 探测浏览器是否暴露真实公网 IP</td>
+        </tr>
+        <tr>
+          <td><strong>系统时区核对</strong></td>
+          <td class="mono" id="d-tz-val">待检测</td>
+          <td><span class="status-cell status-idle" id="d-tz-st">未运行</span></td>
+          <td id="d-tz-desc">对比浏览器时区与语言设置</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <ul class="checklist" aria-label="上线核对清单">
+      <li><label><input type="checkbox"><span>已在客户端关闭冲突的 GUI「DNS 覆写」开关，并开启纯 TUN 模式</span></label></li>
+      <li><label><input type="checkbox"><span>访问 browserleaks.com/dns 确认仅出现海外 DNS，无 223/119/114 或运营商 DNS</span></label></li>
+      <li><label><input type="checkbox"><span>在 Telegram 播放视频确认走「自建主线路选择」，零消耗住宅流量</span></label></li>
+      <li><label><input type="checkbox"><span>打开头条号与小红书创作中心确认命中 DIRECT 秒开</span></label></li>
+      <li><label><input type="checkbox"><span>Mac 终端执行 curl -s https://gspe1-ssl.ls.apple.com/pep/gcc 返回 US/GB/CA/AU</span></label></li>
+      <li><label><input type="checkbox"><span>YouTube 4K/8K 或 speedtest.cn 实测带宽接近宽带上限</span></label></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Clash AI Chain v1.3.3 · 纯静态本地运行，零遥测零上传</span>
+  <span>
+    <a href="https://github.com/NotProLab/clash-verge-ai-chain" target="_blank" rel="noopener">查看完整文字手册与源码</a>
+  </span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ==================== STATE ====================
+  const state = {
+    activeRegion: "TW",
+    device: "macos",
+    client: "clash-verge",
+    fileTab: 0,
+    maskIp: false,
+    regions: {
+      TW: { name: "TW-住宅", type: "http", server: "", port: "7149", username: "", password: "", tls: true, udp: false },
+      UK: { name: "UK-住宅", type: "http", server: "", port: "7161", username: "", password: "", tls: true, udp: false },
+      JP: { name: "JP-住宅", type: "http", server: "", port: "7149", username: "", password: "", tls: true, udp: false },
+      US: { name: "US-住宅", type: "socks5", server: "", port: "10800", username: "", password: "", tls: false, udp: false }
+    },
+    airportGroup: "",
+    subUrl: "",
+    vps: { server: "", port: "443", uuid: "", sni: "www.microsoft.com", pbk: "", sid: "" },
+    opts: {
+      ai: true,
+      social: true,
+      tgSplit: true,
+      apple: true,
+      domestic: true,
+      claudePay: false,
+      blockV6: true,
+      failClosed: false
+    },
+    diagCache: null
+  };
+
+  const DEVICE_CLIENTS = {
+    macos: [
+      { id: "clash-verge", label: "Clash Verge Rev" },
+      { id: "clash-party", label: "Clash Party" },
+      { id: "clash-mi", label: "Clash Mi" },
+      { id: "flclash", label: "FlClash" },
+      { id: "surge", label: "Surge Mac" }
+    ],
+    ios: [
+      { id: "clash-mi", label: "Clash Mi (推荐)" },
+      { id: "shadowrocket", label: "小火箭 Shadowrocket" },
+      { id: "surge", label: "Surge iOS" },
+      { id: "loon", label: "Loon" }
+    ],
+    windows: [
+      { id: "clash-verge", label: "Clash Verge Rev" },
+      { id: "clash-party", label: "Clash Party" },
+      { id: "clash-mi", label: "Clash Mi" },
+      { id: "flclash", label: "FlClash" }
+    ],
+    android: [
+      { id: "clash-mi", label: "Clash Mi" },
+      { id: "flclash", label: "FlClash" },
+      { id: "clash-verge", label: "Mihomo / Meta" }
+    ],
+    linux: [
+      { id: "clash-verge", label: "Clash Verge Rev" },
+      { id: "clash-party", label: "Clash Party" },
+      { id: "clash-mi", label: "Clash Mi" }
+    ]
+  };
+
+  // ==================== RULE DATASETS ====================
+  const AI_RULES = [
+    ["DOMAIN-SUFFIX", "openai.com"],
+    ["DOMAIN-SUFFIX", "chatgpt.com"],
+    ["DOMAIN-SUFFIX", "chat.com"],
+    ["DOMAIN-SUFFIX", "oaistatic.com"],
+    ["DOMAIN-SUFFIX", "oaiusercontent.com"],
+    ["DOMAIN-SUFFIX", "sora.com"],
+    ["DOMAIN", "openai.auth0.com"],
+    ["DOMAIN-SUFFIX", "anthropic.com"],
+    ["DOMAIN-SUFFIX", "claude.ai"],
+    ["DOMAIN-SUFFIX", "claude.com"],
+    ["DOMAIN-SUFFIX", "clau.de"],
+    ["DOMAIN-SUFFIX", "claude.app"],
+    ["DOMAIN-SUFFIX", "claude.dev"],
+    ["DOMAIN-SUFFIX", "claude.site"],
+    ["DOMAIN-SUFFIX", "claude.new"],
+    ["DOMAIN-SUFFIX", "claudeacademy.com"],
+    ["DOMAIN-SUFFIX", "claudepages.dev"],
+    ["DOMAIN-SUFFIX", "claudestudio.com"],
+    ["DOMAIN-SUFFIX", "ant.dev"],
+    ["DOMAIN-SUFFIX", "anthropic.team"],
+    ["DOMAIN-SUFFIX", "antspace.dev"],
+    ["DOMAIN-SUFFIX", "chatbotclaude.com"],
+    ["DOMAIN-SUFFIX", "modelcontextprotocol.io"],
+    ["DOMAIN-SUFFIX", "claudemcpclient.com"],
+    ["DOMAIN-SUFFIX", "claudemcpcontent.com"],
+    ["DOMAIN-SUFFIX", "claudeusercontent.com"],
+    ["DOMAIN", "servd-anthropic-website.b-cdn.net"],
+    ["DOMAIN", "anthropic.com.cdn.cloudflare.net"],
+    ["DOMAIN", "anthropic-com.ghost.io"],
+    ["DOMAIN", "anthropic.auth0.com"],
+    ["DOMAIN-SUFFIX", "withpersona.com"],
+    ["DOMAIN-SUFFIX", "frompersona.com"],
+    ["IP-CIDR", "160.79.104.0/21", true],
+    ["DOMAIN-SUFFIX", "gemini.google.com"],
+    ["DOMAIN-SUFFIX", "bard.google.com"],
+    ["DOMAIN-SUFFIX", "aistudio.google.com"],
+    ["DOMAIN-SUFFIX", "makersuite.google.com"],
+    ["DOMAIN-SUFFIX", "notebooklm.google.com"],
+    ["DOMAIN-SUFFIX", "notebooklm.google"],
+    ["DOMAIN-SUFFIX", "generativelanguage.googleapis.com"],
+    ["DOMAIN-SUFFIX", "aiplatform.googleapis.com"],
+    ["DOMAIN-SUFFIX", "cloudaicompanion.googleapis.com"],
+    ["DOMAIN-SUFFIX", "alkalimakersuite-pa.clients6.google.com"],
+    ["DOMAIN-SUFFIX", "proactivebackend-pa.googleapis.com"],
+    ["DOMAIN-SUFFIX", "deepmind.com"],
+    ["DOMAIN-SUFFIX", "deepmind.google"],
+    ["DOMAIN-SUFFIX", "antigravity.google"],
+    ["DOMAIN-SUFFIX", "antigravity.google.com"],
+    ["DOMAIN-KEYWORD", "cloudcode-pa"],
+    ["DOMAIN-SUFFIX", "perplexity.ai"],
+    ["DOMAIN-SUFFIX", "pplx.ai"],
+    ["DOMAIN-SUFFIX", "x.ai"],
+    ["DOMAIN-SUFFIX", "grok.com"],
+    ["DOMAIN-SUFFIX", "openrouter.ai"],
+    ["DOMAIN-SUFFIX", "groq.com"],
+    ["DOMAIN-SUFFIX", "together.ai"],
+    ["DOMAIN-SUFFIX", "fireworks.ai"],
+    ["DOMAIN-SUFFIX", "mistral.ai"],
+    ["DOMAIN-SUFFIX", "poe.com"],
+    ["DOMAIN-SUFFIX", "cursor.sh"],
+    ["DOMAIN-SUFFIX", "cursor.com"],
+    ["DOMAIN-SUFFIX", "cursorapi.com"],
+    ["DOMAIN-SUFFIX", "cursor-cdn.com"],
+    ["DOMAIN-SUFFIX", "windsurf.com"],
+    ["DOMAIN-SUFFIX", "codeium.com"],
+    ["DOMAIN-SUFFIX", "copilot.microsoft.com"],
+    ["DOMAIN-SUFFIX", "githubcopilot.com"],
+    ["DOMAIN", "copilot-proxy.githubusercontent.com"],
+    ["DOMAIN-SUFFIX", "kiro.dev"],
+    ["DOMAIN-SUFFIX", "augmentcode.com"],
+    ["DOMAIN-SUFFIX", "devin.ai"],
+    ["DOMAIN-SUFFIX", "manus.im"],
+    ["DOMAIN-SUFFIX", "trae.ai"],
+    ["DOMAIN", "accounts.google.com"],
+    ["DOMAIN", "oauth2.googleapis.com"],
+    ["DOMAIN", "securetoken.googleapis.com"],
+    ["DOMAIN", "identitytoolkit.googleapis.com"]
+  ];
+
+  const CLAUDE_PAY_RULES = [
+    ["DOMAIN-SUFFIX", "challenges.cloudflare.com"],
+    ["DOMAIN-SUFFIX", "hcaptcha.com"],
+    ["DOMAIN-SUFFIX", "recaptcha.net"],
+    ["DOMAIN-SUFFIX", "stripe.com"],
+    ["DOMAIN-SUFFIX", "stripe.network"],
+    ["DOMAIN-SUFFIX", "stripecdn.com"],
+    ["DOMAIN", "r.stripe.com"],
+    ["DOMAIN-SUFFIX", "yoti.com"],
+    ["DOMAIN-SUFFIX", "statsigapi.net"],
+    ["DOMAIN-SUFFIX", "siftscience.com"],
+    ["DOMAIN-SUFFIX", "usefathom.com"],
+    ["DOMAIN-SUFFIX", "intercom.io"],
+    ["DOMAIN-SUFFIX", "intercomcdn.com"],
+    ["DOMAIN-SUFFIX", "intercomassets.com"],
+    ["DOMAIN-SUFFIX", "intercom-messenger.com"],
+    ["DOMAIN-SUFFIX", "us5.datadoghq.com"],
+    ["DOMAIN-SUFFIX", "browser-intake-us5-datadoghq.com"],
+    ["DOMAIN-SUFFIX", "us.sentry.io"]
+  ];
+
+  const SOCIAL_RULES = [
+    ["DOMAIN-SUFFIX", "x.com"],
+    ["DOMAIN-SUFFIX", "twitter.com"],
+    ["DOMAIN-SUFFIX", "t.co"],
+    ["DOMAIN-SUFFIX", "twimg.com"],
+    ["DOMAIN-SUFFIX", "facebook.com"],
+    ["DOMAIN-SUFFIX", "fb.com"],
+    ["DOMAIN-SUFFIX", "fb.me"],
+    ["DOMAIN-SUFFIX", "fbcdn.net"],
+    ["DOMAIN-SUFFIX", "fbsbx.com"],
+    ["DOMAIN-SUFFIX", "messenger.com"],
+    ["DOMAIN-SUFFIX", "instagram.com"],
+    ["DOMAIN-SUFFIX", "cdninstagram.com"],
+    ["DOMAIN-SUFFIX", "threads.net"],
+    ["DOMAIN-SUFFIX", "reddit.com"],
+    ["DOMAIN-SUFFIX", "redd.it"],
+    ["DOMAIN-SUFFIX", "redditmedia.com"],
+    ["DOMAIN-SUFFIX", "redditstatic.com"],
+    ["DOMAIN-SUFFIX", "tiktok.com"],
+    ["DOMAIN-SUFFIX", "tiktokv.com"],
+    ["DOMAIN-SUFFIX", "tiktokcdn.com"],
+    ["DOMAIN-SUFFIX", "tiktokcdn-us.com"],
+    ["DOMAIN-SUFFIX", "byteoversea.com"],
+    ["DOMAIN-SUFFIX", "ibytedtos.com"],
+    ["DOMAIN-SUFFIX", "bytefcdn-oversea.com"],
+    ["DOMAIN-SUFFIX", "muscdn.com"],
+    ["DOMAIN-SUFFIX", "discord.com"],
+    ["DOMAIN-SUFFIX", "discord.gg"],
+    ["DOMAIN-SUFFIX", "discordapp.com"],
+    ["DOMAIN-SUFFIX", "discordapp.net"],
+    ["DOMAIN-SUFFIX", "discord.media"],
+    ["DOMAIN-SUFFIX", "discordcdn.com"]
+  ];
+
+  const TG_RULES = [
+    ["DOMAIN-SUFFIX", "telegram.org"],
+    ["DOMAIN-SUFFIX", "t.me"],
+    ["DOMAIN-SUFFIX", "telegram.me"],
+    ["DOMAIN-SUFFIX", "telegram.dog"],
+    ["DOMAIN-SUFFIX", "telegra.ph"],
+    ["DOMAIN-SUFFIX", "telegram-cdn.org"],
+    ["DOMAIN-SUFFIX", "telesco.pe"],
+    ["DOMAIN-SUFFIX", "graph.org"],
+    ["IP-CIDR", "91.108.56.0/22", true],
+    ["IP-CIDR", "91.108.4.0/22", true],
+    ["IP-CIDR", "91.108.8.0/22", true],
+    ["IP-CIDR", "91.108.16.0/22", true],
+    ["IP-CIDR", "91.108.12.0/22", true],
+    ["IP-CIDR", "149.154.160.0/20", true],
+    ["IP-CIDR", "91.105.192.0/23", true],
+    ["IP-CIDR", "91.108.20.0/22", true],
+    ["IP-CIDR", "185.76.151.0/24", true],
+    ["IP-CIDR6", "2001:b28:f23d::/48", true],
+    ["IP-CIDR6", "2001:b28:f23f::/48", true],
+    ["IP-CIDR6", "2001:67c:4e8::/48", true],
+    ["IP-CIDR6", "2001:b28:f23c::/48", true],
+    ["IP-CIDR6", "2a0a:f280::/32", true]
+  ];
+
+  const APPLE_RULES = [
+    ["DOMAIN", "gspe1-ssl.ls.apple.com"],
+    ["DOMAIN", "configuration.ls.apple.com"],
+    ["DOMAIN-SUFFIX", "ls.apple.com"],
+    ["DOMAIN-SUFFIX", "apple-mapkit.com"],
+    ["DOMAIN-SUFFIX", "news-edge.apple.com"],
+    ["DOMAIN-SUFFIX", "news-events.apple.com"],
+    ["DOMAIN-SUFFIX", "news-client.apple.com"],
+    ["DOMAIN-SUFFIX", "news-assets.apple.com"],
+    ["DOMAIN-SUFFIX", "news-client-search.apple.com"],
+    ["DOMAIN-SUFFIX", "news-data.apple.com"],
+    ["DOMAIN-SUFFIX", "news-sports-events.apple.com"],
+    ["DOMAIN-SUFFIX", "newsletter-edge.apple.com"],
+    ["DOMAIN-SUFFIX", "iadsdk.apple.com"],
+    ["DOMAIN-SUFFIX", "iadsdk.apple.com.akadns.net"],
+    ["DOMAIN-SUFFIX", "apple.news"],
+    ["DOMAIN-SUFFIX", "gateway.icloud.com"],
+    ["DOMAIN-SUFFIX", "fe2.apple-dns.net"],
+    ["DOMAIN-SUFFIX", "bag.itunes.apple.com"],
+    ["DOMAIN-SUFFIX", "amp-api.itunes.apple.com"],
+    ["DOMAIN-SUFFIX", "tv.apple.com"],
+    ["DOMAIN-SUFFIX", "uts-api.itunes.apple.com"],
+    ["DOMAIN-SUFFIX", "books.apple.com"],
+    ["DOMAIN-SUFFIX", "podcasts.apple.com"],
+    ["DOMAIN-SUFFIX", "guzzoni.apple.com"],
+    ["DOMAIN-SUFFIX", "smoot.apple.com"],
+    ["DOMAIN-SUFFIX", "apple-relay.apple.com"],
+    ["DOMAIN-SUFFIX", "apple-relay.cloudflare.com"],
+    ["DOMAIN-SUFFIX", "apple-relay.fastly-edge.com"],
+    ["DOMAIN-SUFFIX", "apple-cloudkit.com"]
+  ];
+
+  const DOMESTIC_RULES = [
+    "toutiao.com", "toutiaoapi.com", "toutiaostatic.com", "toutiaocdn.com",
+    "toutiaoimg.com", "snssdk.com", "bytedance.com", "byted-static.com",
+    "byteimg.com", "bytegoofy.com", "bytescm.com", "bytetos.com",
+    "ibytedapm.com", "zjbyte.com", "zijieapi.com", "pstatp.com",
+    "ixigua.com", "douyin.com", "xiaohongshu.com", "xiaohongshu.net",
+    "xhscdn.com", "xhscdn.net", "fengkongcloud.com"
+  ];
+
+  // ==================== HELPERS ====================
+  const $ = (id) => document.getElementById(id);
+
+  function jsStr(s) {
+    return JSON.stringify(String(s || ""));
+  }
+
+  function yamlStr(s) {
+    return JSON.stringify(String(s || ""));
+  }
+
+  function isValidRes(r) {
+    return Boolean(r && r.server.trim() && Number(r.port) >= 1 && Number(r.port) <= 65535);
+  }
+
+  function getConfiguredResList() {
+    return ["TW", "UK", "JP", "US"]
+      .map((k) => ({ key: k, ...state.regions[k] }))
+      .filter(isValidRes);
+  }
+
+  function isValidVps() {
+    const v = state.vps;
+    return Boolean(v.server.trim() && Number(v.port) >= 1 && v.uuid.trim() && v.pbk.trim() && v.sid.trim());
+  }
+
+  function fmtRule(arr, target) {
+    return arr[0] + "," + arr[1] + "," + target + (arr[2] ? ",no-resolve" : "");
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function maskIpStr(str) {
+    if (!state.maskIp || !str) return str;
+    return String(str)
+      .replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g, "$1.$2.*.*")
+      .replace(/([0-9a-fA-F]{1,4}:[0-9a-fA-F]{1,4}):[0-9a-fA-F:]+/g, "$1:*:*");
+  }
+
+  // ==================== GENERATORS ====================
+  function genMergeYaml() {
+    const isMac = state.device === "macos";
+    const mtuLine = isMac ? "  mtu: 9000\n" : "";
+    const appleFilter = state.opts.apple
+      ? '    - "+.apple.com"\n    - "+.aaplimg.com"\n    - "+.icloud.com"\n    - "+.cdn-apple.com"\n    - "+.apple.news"\n'
+      : "";
+    const applePolicy = state.opts.apple
+      ? '    "+.ls.apple.com,+.apple-mapkit.com,+.news-edge.apple.com,+.news-events.apple.com,+.news-client.apple.com,+.news-assets.apple.com,+.news-client-search.apple.com,+.news-data.apple.com,+.news-sports-events.apple.com,+.newsletter-edge.apple.com,+.iadsdk.apple.com,+.iadsdk.apple.com.akadns.net,+.apple.news,+.gateway.icloud.com,+.fe2.apple-dns.net,+.bag.itunes.apple.com,+.amp-api.itunes.apple.com,+.tv.apple.com,+.uts-api.itunes.apple.com,+.books.apple.com,+.podcasts.apple.com,+.guzzoni.apple.com,+.smoot.apple.com,+.apple-relay.apple.com,+.apple-relay.cloudflare.com,+.apple-relay.fastly-edge.com,+.apple-cloudkit.com":\n      - "https://1.1.1.1/dns-query#自建主线路选择"\n      - "https://8.8.8.8/dns-query#自建主线路选择"\n'
+      : "";
+
+    return `# Clash Verge Rev / Mihomo 全局覆写配置 v1.3.3
+# 请在客户端设置中【关闭】GUI 自带的「DNS 覆写」开关，避免与本配置冲突。
+
+ipv6: true
+unified-delay: true
+find-process-mode: strict
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+tun:
+  enable: true
+  stack: mixed
+${mtuLine}  auto-route: true
+  strict-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+      override-destination: true
+    QUIC:
+      ports: [443, 8443]
+      override-destination: false
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+    - "dlg.io.mi.com"
+    - "+.cloudflare-ech.com"
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fdfe:dcba:9876::1/64
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    - "+.lan"
+    - "+.local"
+    - "+.localhost"
+    - "+.localdomain"
+    - "+.home.arpa"
+    - "localhost"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.push.apple.com"
+${appleFilter}    - "+.pool.ntp.org"
+    - "+.ntp.org.cn"
+    - "time.*.com"
+    - "time.*.gov"
+    - "time.*.apple.com"
+    - "ntp.*.com"
+  prefer-h3: false
+  respect-rules: true
+  use-hosts: true
+  use-system-hosts: true
+
+  default-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+
+  proxy-server-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+
+  nameserver:
+    - "https://1.1.1.1/dns-query#自建主线路选择"
+    - "https://8.8.8.8/dns-query#自建主线路选择"
+
+  # 清空 fallback，杜绝国内 nameserver + 海外 fallback 并发导致的 DNS 泄漏
+  fallback: []
+
+  nameserver-policy:
+    "+.lan,+.local,+.localhost,+.localdomain,+.home.arpa": "system"
+${applePolicy}    "geosite:cn":
+      - "https://223.5.5.5/dns-query#DIRECT"
+      - "https://1.12.12.12/dns-query#DIRECT"
+
+  direct-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+  direct-nameserver-follow-policy: true
+`;
+  }
+
+  function genScriptJs() {
+    const r = state.regions;
+    const v = state.vps;
+    const o = state.opts;
+
+    const resEntry = (k, defPlaceholder) => {
+      const cfg = r[k];
+      const server = cfg.server.trim() || defPlaceholder;
+      const port = Number(cfg.port) || 10800;
+      const tlsLine = cfg.type === "http" ? `\n    tls: ${Boolean(cfg.tls)},` : "";
+      const udpLine = cfg.type === "socks5" ? `\n    udp: ${Boolean(cfg.udp)},` : "";
+      return `  ${k}: {
+    name: ${jsStr(cfg.name)},
+    type: ${jsStr(cfg.type)},
+    server: ${jsStr(server)},
+    port: ${port},${tlsLine}${udpLine}
+    username: ${jsStr(cfg.username.trim())},
+    password: ${jsStr(cfg.password.trim())}
+  }`;
+    };
+
+    const aiBlock = o.ai
+      ? AI_RULES.map((x) => `    { match: ${jsStr(x[0] + "," + x[1])}${x[2] ? ", noResolve: true" : ""} }`).join(",\n")
+      : "";
+    const socialBlock = o.social
+      ? SOCIAL_RULES.map((x) => `    { match: ${jsStr(x[0] + "," + x[1])} }`).join(",\n")
+      : "";
+    const tgBlock = TG_RULES.map((x) => `    { match: ${jsStr(x[0] + "," + x[1])}${x[2] ? ", noResolve: true" : ""} }`).join(",\n");
+    const appleBlock = APPLE_RULES.map((x) => `    { match: ${jsStr(x[0] + "," + x[1])} }`).join(",\n");
+    const domBlock = DOMESTIC_RULES.map((d) => `        ${jsStr("DOMAIN-SUFFIX," + d + ",DIRECT")}`).join(",\n");
+    const payBlock = CLAUDE_PAY_RULES.map((x) => `      { match: ${jsStr(x[0] + "," + x[1])} }`).join(",\n");
+
+    return `/**
+ * Clash Verge Rev / Clash Party / FlClash 全局扩展脚本 v1.3.3
+ * 由本地浏览器生成，切勿将含真实凭据的脚本上传公开仓库。
+ */
+
+const VERSION = "1.3.3";
+
+const OPTIONS = {
+  airportMainGroupName: ${jsStr(state.airportGroup.trim())},
+  knownAirportMainGroups: [
+    "Proxy", "节点选择", "🚀 节点选择", "选择节点",
+    "手动切换", "手动选择", "🌍选择代理节点", "默认代理", "主代理", "代理节点", "国外流量"
+  ],
+  strictAirportWhitelist: ${Boolean(o.failClosed)},
+  enableSelfHostedVps: true,
+  residentialFailClosed: ${Boolean(o.failClosed)},
+  residentialOrder: ["TW", "UK", "JP", "US"],
+  routeClaudePaymentAndCaptcha: ${Boolean(o.claudePay)},
+  blockAnthropicIpv6: ${Boolean(o.blockV6)},
+  enableAppleOverseasGroup: ${Boolean(o.apple)},
+  routeTelegramToResidential: ${Boolean(!o.tgSplit)},
+  blockTelegramUdp: false,
+  directDomesticCreatorPlatforms: ${Boolean(o.domestic)},
+  blockRecognizedAiSocialUdp: true,
+  blockBrowserStun: true,
+  browserProcessNames: [
+    "Google Chrome", "Google Chrome Helper",
+    "Microsoft Edge", "Microsoft Edge Helper",
+    "Firefox", "firefox",
+    "Brave Browser", "Brave Browser Helper",
+    "Arc", "Arc Helper",
+    "Safari", "com.apple.WebKit.Networking",
+    "Opera", "chrome.exe", "msedge.exe", "brave.exe", "opera.exe", "vivaldi.exe"
+  ],
+  patchAirportIpNoResolve: true
+};
+
+const GROUP = {
+  MAIN: "自建主线路选择",
+  RESIDENTIAL: "自建住宅出口选择",
+  APPLE: "自建Apple外区",
+  TELEGRAM: "自建Telegram选择"
+};
+
+const SUBRULE = {
+  AI_UDP: "v13-ai-udp-block",
+  SOCIAL_UDP: "v13-social-udp-block"
+};
+
+const SELF_VPS = {
+  name: "自建-VPS",
+  type: "vless",
+  server: ${jsStr(v.server.trim() || "REPLACE_WITH_VPS_IP")},
+  port: ${Number(v.port) || 443},
+  uuid: ${jsStr(v.uuid.trim() || "REPLACE_WITH_UUID")},
+  flow: "xtls-rprx-vision",
+  network: "tcp",
+  tls: true,
+  udp: true,
+  servername: ${jsStr(v.sni.trim() || "www.microsoft.com")},
+  "reality-opts": {
+    "public-key": ${jsStr(v.pbk.trim() || "REPLACE_WITH_PUBLIC_KEY")},
+    "short-id": ${jsStr(v.sid.trim() || "REPLACE_WITH_SHORT_ID")}
+  },
+  "client-fingerprint": "chrome"
+};
+
+const RESIDENTIAL = {
+${resEntry("TW", "REPLACE_WITH_TW_HOST")},
+${resEntry("UK", "REPLACE_WITH_UK_HOST")},
+${resEntry("JP", "REPLACE_WITH_JP_HOST")},
+${resEntry("US", "REPLACE_WITH_US_IP")}
+};
+
+function isPlaceholder(value) {
+  const s = String(value === undefined || value === null ? "" : value).trim();
+  return !s || /^(REPLACE_|YOUR_|请替换|填写|填入)/i.test(s);
+}
+function isValidPort(port) {
+  const n = Number(port);
+  return Number.isInteger(n) && n >= 1 && n <= 65535;
+}
+function isValidServer(server) {
+  const s = String(server || "").trim();
+  if (isPlaceholder(s)) return false;
+  return /^[A-Za-z0-9.\\-:\\[\\]]+$/.test(s);
+}
+function isResidentialConfigured(cfg) {
+  if (!cfg || !isValidServer(cfg.server) || !isValidPort(cfg.port)) return false;
+  const t = String(cfg.type || "").toLowerCase();
+  if (t !== "http" && t !== "socks5") return false;
+  const u = String(cfg.username || "").trim();
+  const p = String(cfg.password || "").trim();
+  if ((u && isPlaceholder(u)) || (p && isPlaceholder(p))) return false;
+  if ((u && !p) || (!u && p)) return false;
+  return true;
+}
+function isSelfVpsConfigured(cfg) {
+  if (!OPTIONS.enableSelfHostedVps || !cfg) return false;
+  if (!isValidServer(cfg.server) || !isValidPort(cfg.port)) return false;
+  if (isPlaceholder(cfg.uuid) || isPlaceholder(cfg.servername)) return false;
+  if (!cfg["reality-opts"] || isPlaceholder(cfg["reality-opts"]["public-key"]) || isPlaceholder(cfg["reality-opts"]["short-id"])) return false;
+  return /^[0-9a-fA-F-]{36}$/.test(String(cfg.uuid));
+}
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\$&");
+}
+
+function detectAirportMainGroup(groups, rules) {
+  const selectGroups = groups.filter((g) => g && g.type === "select" && g.name);
+  const selectByName = new Map(selectGroups.map((g) => [g.name, g]));
+
+  const requested = String(OPTIONS.airportMainGroupName || "").trim();
+  if (requested) return selectByName.get(requested) || null;
+
+  const whitelist = new Set(OPTIONS.knownAirportMainGroups);
+  const matched = selectGroups.filter((g) => whitelist.has(g.name));
+  if (matched.length === 1) return matched[0];
+  if (matched.length > 1) return OPTIONS.strictAirportWhitelist ? null : matched[0];
+  if (OPTIONS.strictAirportWhitelist) return null;
+
+  const unsafeRe = /(漏网|Final|故障|直连|国内|广告|拦截|测速|自动)/i;
+  if (Array.isArray(rules)) {
+    for (let i = rules.length - 1; i >= 0; i--) {
+      if (typeof rules[i] !== "string") continue;
+      const parts = rules[i].split(",").map((x) => x.trim());
+      if (!/^(MATCH|FINAL)$/i.test(parts[0])) continue;
+      const cand = selectByName.get(parts[1]);
+      if (cand && !unsafeRe.test(cand.name) && (!Array.isArray(cand.proxies) || !["DIRECT", "REJECT", "PASS"].includes(cand.proxies[0]))) {
+        return cand;
+      }
+      break;
+    }
+  }
+
+  const subAppRe = /(AI|OpenAI|ChatGPT|Claude|Gemini|Netflix|Disney|YouTube|Spotify|Telegram|Apple|Microsoft|Google|Bilibili|TikTok|PayPal|Steam|广告|拦截|直连|国内|漏网|Final|故障|测速|自动)/i;
+  return selectGroups.find((g) => !subAppRe.test(g.name) && (!Array.isArray(g.proxies) || !["DIRECT", "REJECT", "PASS"].includes(g.proxies[0]))) || null;
+}
+
+function makeResidentialProxy(cfg) {
+  const p = { ...cfg, "dialer-proxy": GROUP.MAIN };
+  if (String(p.type).toLowerCase() === "socks5") p.udp = Boolean(cfg.udp);
+  else delete p.udp;
+  if (!String(p.username || "").trim()) delete p.username;
+  if (!String(p.password || "").trim()) delete p.password;
+  return p;
+}
+
+function patchAndRewriteAirportRules(rules) {
+  let found = false;
+  const out = [];
+  for (let i = 0; i < rules.length; i++) {
+    let rule = rules[i];
+    if (typeof rule !== "string") { out.push(rule); continue; }
+    if (/^(MATCH|FINAL),/i.test(rule)) {
+      const parts = rule.split(",");
+      parts[1] = GROUP.MAIN;
+      out.push(parts.join(","));
+      found = true;
+      continue;
+    }
+    if (OPTIONS.patchAirportIpNoResolve && /^IP-CIDR6?,/i.test(rule) && !/,no-resolve$/i.test(rule)) {
+      rule = rule + ",no-resolve";
+    }
+    out.push(rule);
+  }
+  if (!found) out.push("MATCH," + GROUP.MAIN);
+  return out;
+}
+
+function formatMatcher(item, target) {
+  return item.match + "," + target + (item.noResolve ? ",no-resolve" : "");
+}
+
+function main(config) {
+  if (!config || typeof config !== "object") return config;
+  const hasNodes = (Array.isArray(config.proxies) && config.proxies.length > 0) || (config["proxy-providers"] && Object.keys(config["proxy-providers"]).length > 0);
+  if (!hasNodes) return config;
+
+  if (!Array.isArray(config.proxies)) config.proxies = [];
+  if (!Array.isArray(config["proxy-groups"])) config["proxy-groups"] = [];
+  if (!Array.isArray(config.rules)) config.rules = [];
+  if (!config["sub-rules"] || typeof config["sub-rules"] !== "object") config["sub-rules"] = {};
+  config.ipv6 = true;
+
+  const managedProxyNames = new Set([SELF_VPS.name, "TW-住宅", "UK-住宅", "JP-住宅", "US-住宅"]);
+  config.proxies = config.proxies.filter((p) => p && !managedProxyNames.has(p.name));
+
+  const managedGroupNames = new Set([GROUP.MAIN, GROUP.RESIDENTIAL, GROUP.APPLE, GROUP.TELEGRAM]);
+  config["proxy-groups"] = config["proxy-groups"].filter((g) => g && !managedGroupNames.has(g.name));
+  delete config["sub-rules"][SUBRULE.AI_UDP];
+  delete config["sub-rules"][SUBRULE.SOCIAL_UDP];
+
+  const airportGroup = detectAirportMainGroup(config["proxy-groups"], config.rules);
+  const hasSelfVps = isSelfVpsConfigured(SELF_VPS);
+  if (hasSelfVps) config.proxies.push({ ...SELF_VPS });
+
+  const residentialNames = [];
+  for (let i = 0; i < OPTIONS.residentialOrder.length; i++) {
+    const cfg = RESIDENTIAL[OPTIONS.residentialOrder[i]];
+    if (!isResidentialConfigured(cfg)) continue;
+    const proxy = makeResidentialProxy(cfg);
+    config.proxies.push(proxy);
+    residentialNames.push(proxy.name);
+  }
+
+  const injectedPattern = "^(" + Array.from(managedProxyNames).map(escapeRegex).join("|") + ")$";
+  for (let i = 0; i < config["proxy-groups"].length; i++) {
+    const g = config["proxy-groups"][i];
+    if (g && (g["include-all"] || g["include-all-proxies"])) {
+      const ex = String(g["exclude-filter"] || "").trim();
+      if (!ex) g["exclude-filter"] = injectedPattern;
+      else if (ex.indexOf(injectedPattern) === -1) g["exclude-filter"] = "(" + ex + ")|(" + injectedPattern + ")";
+    }
+  }
+
+  const mainOptions = [];
+  if (hasSelfVps) mainOptions.push(SELF_VPS.name);
+  mainOptions.push(airportGroup ? airportGroup.name : "REJECT");
+
+  let resOptions = residentialNames.slice();
+  if (resOptions.length === 0) {
+    resOptions = OPTIONS.residentialFailClosed ? ["REJECT"] : [GROUP.MAIN, "REJECT"];
+  } else if (OPTIONS.residentialFailClosed && resOptions.length === 1 && resOptions[0] === "US-住宅") {
+    resOptions.unshift("REJECT");
+  } else if (!OPTIONS.residentialFailClosed) {
+    resOptions.push(GROUP.MAIN);
+  }
+
+  const newGroups = [
+    { name: GROUP.MAIN, type: "select", proxies: mainOptions },
+    { name: GROUP.RESIDENTIAL, type: "select", proxies: resOptions }
+  ];
+
+  if (OPTIONS.enableAppleOverseasGroup) {
+    const usRe = /🇺🇸|美国|美西|美东|洛杉矶|硅谷|西雅图|圣何塞|凤凰城|纽约|达拉斯|芝加哥|弗吉尼亚|United\\s*States|USA|\\bUS\\b/i;
+    const otherRe = /🇬🇧|英国|伦敦|United\\s*Kingdom|\\bUK\\b|🇨🇦|加拿大|多伦多|温哥华|Canada|\\bCA\\b|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|Australia|\\bAU\\b/i;
+    const infoRe = /剩余|流量|到期|过期|官网|套餐|重置|网址|公告|群组|邀请/i;
+    const usNodes = [];
+    const otherNodes = [];
+    for (let i = 0; i < config.proxies.length; i++) {
+      const p = config.proxies[i];
+      if (!p || !p.name || managedProxyNames.has(p.name) || infoRe.test(p.name)) continue;
+      if (usRe.test(p.name)) { if (usNodes.indexOf(p.name) === -1) usNodes.push(p.name); }
+      else if (otherRe.test(p.name)) { if (otherNodes.indexOf(p.name) === -1) otherNodes.push(p.name); }
+    }
+    newGroups.push({ name: GROUP.APPLE, type: "select", proxies: usNodes.concat(otherNodes, [GROUP.MAIN, GROUP.RESIDENTIAL]) });
+  }
+
+  newGroups.push({
+    name: GROUP.TELEGRAM,
+    type: "select",
+    proxies: OPTIONS.routeTelegramToResidential ? [GROUP.RESIDENTIAL, GROUP.MAIN] : [GROUP.MAIN, GROUP.RESIDENTIAL]
+  });
+  config["proxy-groups"].unshift.apply(config["proxy-groups"], newGroups);
+
+  const aiMatchers = [
+${aiBlock}
+  ];
+  if (OPTIONS.routeClaudePaymentAndCaptcha) {
+    aiMatchers.push(
+${payBlock}
+    );
+  }
+  const socialMatchers = [
+${socialBlock}
+  ];
+  const telegramMatchers = [
+${tgBlock}
+  ];
+  const appleMatchers = [
+${appleBlock}
+  ];
+
+  const shouldBlockUdp = OPTIONS.blockRecognizedAiSocialUdp && residentialNames.length > 0;
+  if (shouldBlockUdp) {
+    config["sub-rules"][SUBRULE.AI_UDP] = aiMatchers.map((item) => formatMatcher(item, "REJECT"));
+    const sList = OPTIONS.blockTelegramUdp ? socialMatchers.concat(telegramMatchers) : socialMatchers;
+    config["sub-rules"][SUBRULE.SOCIAL_UDP] = sList.map((item) => formatMatcher(item, "REJECT"));
+  }
+
+  const localRules = [
+    "DOMAIN-SUFFIX,lan,DIRECT",
+    "DOMAIN-SUFFIX,local,DIRECT",
+    "DOMAIN-SUFFIX,localhost,DIRECT",
+    "DOMAIN-SUFFIX,localdomain,DIRECT",
+    "DOMAIN-SUFFIX,home.arpa,DIRECT",
+    "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+    "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+    "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+    "IP-CIDR6,::1/128,DIRECT,no-resolve",
+    "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
+    "IP-CIDR6,fe80::/10,DIRECT,no-resolve"
+  ];
+
+  const domesticRules = OPTIONS.directDomesticCreatorPlatforms ? [
+${domBlock}
+  ] : [];
+
+  const securityRules = [];
+  if (OPTIONS.blockBrowserStun && OPTIONS.browserProcessNames.length > 0) {
+    const portsOrDomain = "(OR,((DST-PORT,3478),(DST-PORT,5349),(DST-PORT,19302),(DOMAIN-KEYWORD,stun)))";
+    const procRules = OPTIONS.browserProcessNames.map((n) => "(PROCESS-NAME," + n + ")");
+    securityRules.push("AND,((NETWORK,udp)," + portsOrDomain + ",(OR,(" + procRules.join(",") + "))),REJECT");
+  }
+  if (OPTIONS.blockAnthropicIpv6 && residentialNames.length > 0) {
+    securityRules.push("IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve");
+  }
+  if (shouldBlockUdp) {
+    securityRules.push("SUB-RULE,(NETWORK,udp)," + SUBRULE.AI_UDP);
+    securityRules.push("SUB-RULE,(NETWORK,udp)," + SUBRULE.SOCIAL_UDP);
+  }
+
+  const specialRules = localRules.concat(domesticRules, securityRules);
+  for (let i = 0; i < aiMatchers.length; i++) specialRules.push(formatMatcher(aiMatchers[i], GROUP.RESIDENTIAL));
+  for (let i = 0; i < socialMatchers.length; i++) specialRules.push(formatMatcher(socialMatchers[i], GROUP.RESIDENTIAL));
+  for (let i = 0; i < telegramMatchers.length; i++) specialRules.push(formatMatcher(telegramMatchers[i], GROUP.TELEGRAM));
+  if (OPTIONS.enableAppleOverseasGroup) {
+    for (let i = 0; i < appleMatchers.length; i++) specialRules.push(formatMatcher(appleMatchers[i], GROUP.APPLE));
+  }
+
+  const managedRuleSet = new Set(specialRules);
+  const patched = patchAndRewriteAirportRules(config.rules);
+  config.rules = specialRules.concat(patched.filter((r) => typeof r !== "string" || !managedRuleSet.has(r)));
+  return config;
+}
+`;
+  }
+
+  function genClashMiYaml() {
+    const resList = getConfiguredResList();
+    const hasVps = isValidVps();
+    const subUrl = state.subUrl.trim() || "https://REPLACE_WITH_YOUR_AIRPORT_SUBSCRIPTION_URL";
+    const o = state.opts;
+
+    const proxiesLines = [];
+    if (hasVps) {
+      const v = state.vps;
+      proxiesLines.push(
+`  - name: "自建-VPS"
+    type: vless
+    server: ${yamlStr(v.server.trim())}
+    port: ${Number(v.port) || 443}
+    uuid: ${yamlStr(v.uuid.trim())}
+    flow: xtls-rprx-vision
+    network: tcp
+    tls: true
+    udp: true
+    servername: ${yamlStr(v.sni.trim() || "www.microsoft.com")}
+    reality-opts:
+      public-key: ${yamlStr(v.pbk.trim())}
+      short-id: ${yamlStr(v.sid.trim())}
+    client-fingerprint: chrome`
+      );
+    }
+
+    resList.forEach((r) => {
+      let block = `  - name: ${yamlStr(r.name)}
+    type: ${r.type}
+    server: ${yamlStr(r.server.trim())}
+    port: ${Number(r.port)}
+    dialer-proxy: "自建主线路选择"`;
+      if (r.type === "http") block += `\n    tls: ${Boolean(r.tls)}`;
+      if (r.type === "socks5") block += `\n    udp: ${Boolean(r.udp)}`;
+      if (r.username.trim()) block += `\n    username: ${yamlStr(r.username.trim())}`;
+      if (r.password.trim()) block += `\n    password: ${yamlStr(r.password.trim())}`;
+      proxiesLines.push(block);
+    });
+
+    const proxiesSection = proxiesLines.length
+      ? "proxies:\n" + proxiesLines.join("\n") + "\n"
+      : "# 未填写自建或住宅节点时，将自动走下方机场订阅节点\nproxies: []\n";
+
+    const mainProxies = [];
+    if (hasVps) mainProxies.push('      - "自建-VPS"');
+    mainProxies.push('      - "机场节点选择"');
+
+    const resProxies = [];
+    if (resList.length === 0) {
+      resProxies.push(o.failClosed ? '      - REJECT' : '      - "自建主线路选择"\n      - REJECT');
+    } else {
+      if (o.failClosed && resList.length === 1 && resList[0].key === "US") resProxies.push("      - REJECT");
+      resList.forEach((r) => resProxies.push(`      - ${yamlStr(r.name)}`));
+      if (!o.failClosed) resProxies.push('      - "自建主线路选择"');
+    }
+
+    const aiList = o.ai ? (o.claudePay ? AI_RULES.concat(CLAUDE_PAY_RULES) : AI_RULES) : [];
+    const socialList = o.social ? SOCIAL_RULES : [];
+    const tgTarget = o.tgSplit ? "自建Telegram选择" : "自建住宅出口选择";
+    const hasRes = resList.length > 0;
+
+    let subRulesYaml = "";
+    if (hasRes) {
+      const aiUdp = aiList.map((x) => `    - ${fmtRule(x, "REJECT")}`).join("\n");
+      const soUdp = socialList.map((x) => `    - ${fmtRule(x, "REJECT")}`).join("\n");
+      subRulesYaml = `sub-rules:\n  v13-ai-udp-block:\n${aiUdp || "    - MATCH,PASS"}\n  v13-social-udp-block:\n${soUdp || "    - MATCH,PASS"}\n\n`;
+    }
+
+    const ruleLines = [
+      "  # 1. 局域网与私网直连",
+      "  - DOMAIN-SUFFIX,lan,DIRECT",
+      "  - DOMAIN-SUFFIX,local,DIRECT",
+      "  - DOMAIN-SUFFIX,localhost,DIRECT",
+      "  - DOMAIN-SUFFIX,localdomain,DIRECT",
+      "  - DOMAIN-SUFFIX,home.arpa,DIRECT",
+      "  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+      "  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+      "  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+      "  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+      "  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+      "  - IP-CIDR6,::1/128,DIRECT,no-resolve",
+      "  - IP-CIDR6,fc00::/7,DIRECT,no-resolve",
+      "  - IP-CIDR6,fe80::/10,DIRECT,no-resolve"
+    ];
+
+    if (o.domestic) {
+      ruleLines.push("  # 2. 国内创作平台直连");
+      DOMESTIC_RULES.forEach((d) => ruleLines.push(`  - DOMAIN-SUFFIX,${d},DIRECT`));
+    }
+
+    if (hasRes && o.blockV6) {
+      ruleLines.push("  # 3. 阻断 Anthropic IPv6，稳定走 IPv4 住宅通道");
+      ruleLines.push("  - IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve");
+    }
+    if (hasRes) {
+      ruleLines.push("  # 4. 阻断已识别 AI / 社交 UDP 防回落泄漏");
+      ruleLines.push("  - SUB-RULE,(NETWORK,udp),v13-ai-udp-block");
+      ruleLines.push("  - SUB-RULE,(NETWORK,udp),v13-social-udp-block");
+    }
+    if (aiList.length) {
+      ruleLines.push("  # 5. AI 与开发工具");
+      aiList.forEach((x) => ruleLines.push("  - " + fmtRule(x, "自建住宅出口选择")));
+    }
+    if (socialList.length) {
+      ruleLines.push("  # 6. 海外高风控社交平台");
+      socialList.forEach((x) => ruleLines.push("  - " + fmtRule(x, "自建住宅出口选择")));
+    }
+    ruleLines.push("  # 7. Telegram 独立分流");
+    TG_RULES.forEach((x) => ruleLines.push("  - " + fmtRule(x, tgTarget)));
+
+    if (o.apple) {
+      ruleLines.push("  # 8. Apple 外区服务");
+      APPLE_RULES.forEach((x) => ruleLines.push("  - " + fmtRule(x, "自建Apple外区")));
+    }
+
+    ruleLines.push(
+      "  # 9. 国内直连与最终兜底",
+      "  - GEOSITE,cn,DIRECT",
+      "  - GEOIP,CN,DIRECT,no-resolve",
+      "  - MATCH,自建主线路选择"
+    );
+
+    const appleGroupYaml = o.apple
+      ? `  - name: "自建Apple外区"
+    type: select
+    use:
+      - airport
+    filter: "(?i)🇺🇸|美国|美西|美东|洛杉矶|硅谷|弗吉尼亚|\\bUS\\b|USA|🇬🇧|英国|\\bUK\\b|🇨🇦|加拿大|\\bCA\\b|🇦🇺|澳洲|澳大利亚|\\bAU\\b"
+    proxies:
+      - "自建主线路选择"
+      - "自建住宅出口选择"
+`
+      : "";
+
+    const appleFilter = o.apple
+      ? '    - "+.apple.com"\n    - "+.aaplimg.com"\n    - "+.icloud.com"\n    - "+.cdn-apple.com"\n    - "+.apple.news"\n'
+      : "";
+
+    const applePolicy = o.apple
+      ? '    "+.ls.apple.com,+.apple-mapkit.com,+.news-edge.apple.com,+.news-events.apple.com,+.news-client.apple.com,+.news-assets.apple.com,+.news-client-search.apple.com,+.news-data.apple.com,+.news-sports-events.apple.com,+.newsletter-edge.apple.com,+.iadsdk.apple.com,+.iadsdk.apple.com.akadns.net,+.apple.news,+.gateway.icloud.com,+.fe2.apple-dns.net,+.bag.itunes.apple.com,+.amp-api.itunes.apple.com,+.tv.apple.com,+.uts-api.itunes.apple.com,+.books.apple.com,+.podcasts.apple.com,+.guzzoni.apple.com,+.smoot.apple.com,+.apple-relay.apple.com,+.apple-relay.cloudflare.com,+.apple-relay.fastly-edge.com,+.apple-cloudkit.com":\n      - "https://1.1.1.1/dns-query#自建主线路选择"\n      - "https://8.8.8.8/dns-query#自建主线路选择"\n'
+      : "";
+
+    return `# Clash Mi (iOS / macOS / Android / Windows) 完整 Mihomo 配置 v1.3.3
+# 说明：将下方 proxy-providers.airport.url 替换为你的机场订阅链接后直接导入 Clash Mi。
+# 建议：在 Clash Mi「我的配置 -> 该配置设置」中关闭冲突的默认覆写（保留本配置原生防泄漏 DNS）。
+
+mode: rule
+ipv6: true
+unified-delay: true
+allow-lan: false
+log-level: info
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+      override-destination: true
+    QUIC:
+      ports: [443, 8443]
+      override-destination: false
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+    - "dlg.io.mi.com"
+    - "+.cloudflare-ech.com"
+
+dns:
+  enable: true
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "+.lan"
+    - "+.local"
+    - "+.localhost"
+    - "+.home.arpa"
+    - "+.push.apple.com"
+${appleFilter}    - "+.pool.ntp.org"
+    - "time.*.apple.com"
+  respect-rules: true
+  default-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+  proxy-server-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+  nameserver:
+    - "https://1.1.1.1/dns-query#自建主线路选择"
+    - "https://8.8.8.8/dns-query#自建主线路选择"
+  fallback: []
+  nameserver-policy:
+    "+.lan,+.local,+.localhost,+.home.arpa": "system"
+${applePolicy}    "geosite:cn":
+      - "https://223.5.5.5/dns-query#DIRECT"
+      - "https://1.12.12.12/dns-query#DIRECT"
+  direct-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+  direct-nameserver-follow-policy: true
+
+# 引入你的机场订阅（每 24 小时自动更新节点，不破坏下方自建规则）
+proxy-providers:
+  airport:
+    type: http
+    url: ${yamlStr(subUrl)}
+    interval: 86400
+    path: ./providers/airport.yaml
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 300
+
+${proxiesSection}
+proxy-groups:
+  - name: "自建主线路选择"
+    type: select
+    proxies:
+${mainProxies.join("\n")}
+
+  - name: "自建住宅出口选择"
+    type: select
+    proxies:
+${resProxies.join("\n")}
+
+${appleGroupYaml}  - name: "自建Telegram选择"
+    type: select
+    proxies:
+      - ${o.tgSplit ? '"自建主线路选择"' : '"自建住宅出口选择"'}
+      - ${o.tgSplit ? '"自建住宅出口选择"' : '"自建主线路选择"'}
+
+  - name: "机场节点选择"
+    type: select
+    use:
+      - airport
+    exclude-filter: "(?i)剩余|流量|到期|过期|官网|套餐|重置|网址|公告"
+
+  # 保留 GLOBAL 组，兼容 Clash Mi 全局模式不报错
+  - name: "GLOBAL"
+    type: select
+    proxies:
+      - "自建主线路选择"
+      - "自建住宅出口选择"
+      - "机场节点选择"
+      - DIRECT
+
+${subRulesYaml}rules:
+${ruleLines.join("\n")}
+`;
+  }
+
+  function genAppleModule(kind) {
+    // kind: "surge" | "loon" | "shadowrocket"
+    const resList = getConfiguredResList();
+    const o = state.opts;
+    const relayName = state.airportGroup.trim() || "Proxy";
+    const firstRes = resList[0] || { name: "US-住宅", type: "socks5", server: "REPLACE_WITH_RES_IP", port: "10800", username: "", password: "", tls: false };
+
+    const proxyLines = (resList.length ? resList : [firstRes]).map((r) => {
+      const proto = r.type === "socks5"
+        ? (kind === "loon" ? "socks5" : "socks5")
+        : (r.tls ? "https" : "http");
+      const user = r.username.trim();
+      const pass = r.password.trim();
+      const auth = user ? `, ${user}, ${pass}` : (kind === "surge" ? ", , " : "");
+      if (kind === "shadowrocket") {
+        const scheme = r.type === "socks5" ? "socks" : (r.tls ? "https" : "http");
+        const cred = user ? `${encodeURIComponent(user)}:${encodeURIComponent(pass)}@` : "";
+        return `# ${r.name} 节点链接（导入后在节点设置「代理链」选你的机场节点）：\n${scheme}://${cred}${r.server.trim()}:${r.port}#${encodeURIComponent(r.name)}`;
+      }
+      if (kind === "surge") {
+        return `${r.name} = ${proto}, ${r.server.trim()}, ${r.port}${auth}, underlying-proxy=${relayName}`;
+      }
+      return `${r.name} = ${proto}, ${r.server.trim()}, ${r.port}${auth}, underlying-proxy=${relayName}`;
+    });
+
+    const targetRes = kind === "shadowrocket" ? firstRes.name : "自建住宅出口";
+    const ruleLines = [];
+    if (o.domestic) {
+      ruleLines.push("# 国内创作平台直连");
+      DOMESTIC_RULES.forEach((d) => ruleLines.push(`DOMAIN-SUFFIX,${d},DIRECT`));
+    }
+    if (o.blockV6 && resList.length > 0) {
+      ruleLines.push("# 阻断 Anthropic IPv6");
+      ruleLines.push("IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve");
+    }
+    const aiList = o.ai ? (o.claudePay ? AI_RULES.concat(CLAUDE_PAY_RULES) : AI_RULES) : [];
+    if (aiList.length) {
+      ruleLines.push("# AI 与开发工具");
+      aiList.forEach((x) => ruleLines.push(fmtRule(x, targetRes)));
+    }
+    if (o.social) {
+      ruleLines.push("# 海外社交平台");
+      SOCIAL_RULES.forEach((x) => ruleLines.push(fmtRule(x, targetRes)));
+    }
+    if (o.tgSplit) {
+      ruleLines.push("# Telegram 走主线路省流量");
+      TG_RULES.forEach((x) => ruleLines.push(fmtRule(x, relayName)));
+    } else {
+      ruleLines.push("# Telegram 走住宅");
+      TG_RULES.forEach((x) => ruleLines.push(fmtRule(x, targetRes)));
+    }
+    if (o.apple) {
+      ruleLines.push("# Apple 外区服务（请在客户端指向美/英/加/澳节点）");
+      APPLE_RULES.forEach((x) => ruleLines.push(fmtRule(x, relayName)));
+    }
+
+    if (kind === "shadowrocket") {
+      return `# Shadowrocket (小火箭) 链式节点与分流规则 v1.3.3
+# 1. 先复制下方节点链接，打开小火箭自动识别添加节点；
+# 2. 编辑该住宅节点 -> 代理链（Chain Proxy）-> 选你的机场节点；
+# 3. 打开小火箭「配置 -> 本地文件 -> 编辑配置 -> [Rule]」将下方规则粘贴到最顶部。
+
+${proxyLines.join("\n\n")}
+
+# ==================== 粘贴到小火箭 [Rule] 最顶部 ====================
+[Rule]
+${ruleLines.join("\n")}
+`;
+    }
+
+    const resNames = (resList.length ? resList : [firstRes]).map((r) => r.name).join(", ");
+    if (kind === "surge") {
+      return `#!name=Clash AI Chain 住宅链式分流
+#!desc=AI 与高风控社交双跳住宅出口，Telegram 省流量独立分流，Apple 外区与国内创作后台分流 (v1.3.3)
+
+[Proxy]
+${proxyLines.join("\n")}
+
+[Proxy Group]
+自建住宅出口 = select, ${resNames}, ${relayName}
+
+[Rule]
+${ruleLines.join("\n")}
+`;
+    }
+
+    return `#!name=Clash AI Chain 住宅链式分流
+#!desc=AI 与高风控社交双跳住宅出口，Telegram 省流量独立分流，Apple 外区与国内创作后台分流 (v1.3.3)
+
+[Proxy]
+${proxyLines.join("\n")}
+
+[Rule]
+${ruleLines.join("\n")}
+`;
+  }
+
+  // ==================== CLIENT SPECS ====================
+  function getClientArtifacts() {
+    const c = state.client;
+    if (c === "clash-verge") {
+      return {
+        meta: "Mihomo 内核 · 双文件覆写（v1.3.3）",
+        guideTitle: "Clash Verge Rev 导入步骤（约 2 分钟）",
+        steps: [
+          "先到「设置 -> Clash 设置」确认关闭 GUI 自带的「DNS 覆写」开关，并开启「TUN 模式」（macOS 将 TUN MTU 改为 9000）。",
+          "在左侧「订阅」页下方找到「全局扩展配置 (Merge.yaml)」，右键编辑，粘贴下方第一个标签页内容保存。",
+          "找到「全局扩展脚本 (Script.js)」，右键编辑，粘贴下方第二个标签页内容保存。",
+          "切到任意另一个订阅再切回主力订阅，随后在「连接」页点「关闭全部连接」即可生效。"
+        ],
+        files: [
+          { label: "Script.js (扩展脚本)", filename: "Script.js", content: genScriptJs() },
+          { label: "Merge.yaml (防泄漏 DNS + TUN)", filename: "Merge.yaml", content: genMergeYaml() }
+        ]
+      };
+    }
+    if (c === "clash-party") {
+      return {
+        meta: "Mihomo 内核 · JavaScript + YAML 覆写（v1.3.3）",
+        guideTitle: "Clash Party (Mihomo Party) 导入步骤",
+        steps: [
+          "在左侧「覆写」页点击「新建覆写」，分别新建一个 YAML 覆写（粘贴 Merge.yaml）和一个 JS 覆写（粘贴 Script.js）。",
+          "在「订阅管理」中将这两份覆写启用为全局覆写（YAML 在前，JS 在后）。",
+          "开启「虚拟网卡 (TUN)」并关闭冲突的内置 DNS 覆写，重启内核即可生效。"
+        ],
+        files: [
+          { label: "Script.js (JS 覆写)", filename: "clash-party-ai-chain.js", content: genScriptJs() },
+          { label: "Merge.yaml (YAML 覆写)", filename: "clash-party-merge.yaml", content: genMergeYaml() }
+        ]
+      };
+    }
+    if (c === "flclash") {
+      return {
+        meta: "Mihomo 内核 · 桌面与安卓通用（v1.3.3）",
+        guideTitle: "FlClash 导入步骤",
+        steps: [
+          "打开 FlClash -> 「脚本」或「覆写」管理，导入下方的 Script.js 作为覆写脚本并绑定到当前订阅。",
+          "如需防 DNS 泄漏覆写，在「DNS 设置」中关闭冲突项或同步采用 Merge.yaml 的 DoH 与 fallback: [] 参数。",
+          "开启 TUN 模式并重载配置，在「代理」页即可看到 4 个自建分组。"
+        ],
+        files: [
+          { label: "Script.js (覆写脚本)", filename: "flclash-ai-chain.js", content: genScriptJs() },
+          { label: "Merge.yaml (DNS 参考覆写)", filename: "flclash-merge.yaml", content: genMergeYaml() }
+        ]
+      };
+    }
+    if (c === "clash-mi") {
+      return {
+        meta: "Clash Mi 原生 Mihomo YAML · 支持 iOS / iPadOS / macOS / Android",
+        guideTitle: "Clash Mi (苹果移动端 / 桌面端) 导入步骤",
+        steps: [
+          "如果你尚未在上方高级项填「机场订阅链接」，下载或复制后把文件中的 REPLACE_WITH_YOUR_AIRPORT_SUBSCRIPTION_URL 替换为你的真实机场订阅链接。",
+          "打开 Clash Mi -> 「我的配置」 -> 右上角「+」 -> 选择「从剪贴板导入」或「导入本地文件」导入 clash-mi-ai-chain.yaml。",
+          "点击该配置旁的设置按钮，关闭冲突的默认内置覆写（确保保留本配置中的防泄漏 DNS、GLOBAL 组与 dialer-proxy 链式代理）。",
+          "勾选激活该配置并开启连接，在「代理」页的「机场节点选择」挑一个低延迟节点作为第一跳即可。"
+        ],
+        files: [
+          { label: "clash-mi-ai-chain.yaml (完整配置)", filename: "clash-mi-ai-chain.yaml", content: genClashMiYaml() }
+        ]
+      };
+    }
+    if (c === "shadowrocket") {
+      return {
+        meta: "iOS Shadowrocket (小火箭) · 节点链 + 分流规则",
+        guideTitle: "Shadowrocket (小火箭) 配置步骤",
+        steps: [
+          "先复制下方生成的住宅节点链接（http:// 或 socks5://），打开小火箭后在弹窗点「添加」。",
+          "点该住宅节点右侧的「i」图标 -> 找到「代理链 / 前置代理」 -> 选择你的机场节点或机场分组。",
+          "进入小火箭「配置 -> 本地文件 -> 编辑纯文本」，把下方 [Rule] 规则粘贴到原 [Rule] 段最顶部并保存。"
+        ],
+        files: [
+          { label: "shadowrocket-rules.conf", filename: "shadowrocket-ai-chain.conf", content: genAppleModule("shadowrocket") }
+        ]
+      };
+    }
+    if (c === "surge") {
+      return {
+        meta: "Surge iOS / Mac · 原生 .sgmodule 模块",
+        guideTitle: "Surge 导入模块步骤",
+        steps: [
+          "确认上方高级项「机场主选择组名」与你 Surge 主配置中的代理组名一致（默认填 Proxy）。",
+          "下载下方 ai-chain.sgmodule，用 Surge 打开或在「模块 -> 安装新模块」中导入。",
+          "启用模块后，在 Surge 策略组面板即可看到「自建住宅出口」，随时切换多国住宅或回退主线路。"
+        ],
+        files: [
+          { label: "ai-chain.sgmodule", filename: "ai-chain.sgmodule", content: genAppleModule("surge") }
+        ]
+      };
+    }
+    return {
+      meta: "Loon iOS · 原生 .plugin 插件",
+      guideTitle: "Loon 导入插件步骤",
+      steps: [
+        "确认上方高级项「机场主选择组名」与你 Loon 主配置中的节点组名一致（默认填 Proxy）。",
+        "下载下方 ai-chain.plugin，在 Loon「配置 -> 插件 -> 导入本地插件」中加载并启用。",
+        "开启后 AI 与高风控社交流量会自动经前置代理跳板转发至住宅出口。"
+      ],
+      files: [
+        { label: "ai-chain.plugin", filename: "ai-chain.plugin", content: genAppleModule("loon") }
+      ]
+    };
+  }
+
+  // ==================== UI RENDERING ====================
+  function syncRegionFormFromState() {
+    const cfg = state.regions[state.activeRegion];
+    $("resType").value = cfg.type;
+    $("resServer").value = cfg.server;
+    $("resPort").value = cfg.port;
+    $("resUser").value = cfg.username;
+    $("resPass").value = cfg.password;
+    $("resTls").checked = Boolean(cfg.tls);
+    $("resUdp").checked = Boolean(cfg.udp);
+    $("tlsWrap").style.display = cfg.type === "http" ? "inline-flex" : "none";
+    $("udpWrap").style.display = cfg.type === "socks5" ? "inline-flex" : "none";
+
+    document.querySelectorAll("#regionTabs button").forEach((btn) => {
+      const k = btn.dataset.region;
+      btn.setAttribute("aria-selected", k === state.activeRegion ? "true" : "false");
+      const base = { TW: "TW 台湾住宅", UK: "UK 英国住宅", JP: "JP 日本住宅", US: "US 美国住宅" }[k];
+      btn.innerHTML = base + (isValidRes(state.regions[k]) ? '<span class="dot-on" aria-hidden="true"></span>' : "");
+    });
+
+    const list = getConfiguredResList();
+    const parts = [];
+    if (isValidVps()) parts.push("自建-VPS");
+    list.forEach((x) => parts.push(x.name));
+    $("nodeSummary").textContent = parts.length
+      ? "已启用节点：" + parts.join("、")
+      : "当前状态：无家宽开箱即用";
+  }
+
+  function renderClientsAndOutput() {
+    const clients = DEVICE_CLIENTS[state.device];
+    if (!clients.some((x) => x.id === state.client)) {
+      state.client = clients[0].id;
+      state.fileTab = 0;
+    }
+
+    const clientTabs = $("clientTabs");
+    clientTabs.innerHTML = "";
+    clients.forEach((c) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", c.id === state.client ? "true" : "false");
+      btn.textContent = c.label;
+      btn.addEventListener("click", () => {
+        state.client = c.id;
+        state.fileTab = 0;
+        renderClientsAndOutput();
+      });
+      clientTabs.appendChild(btn);
+    });
+
+    const art = getClientArtifacts();
+    $("activeClientMeta").textContent = art.meta;
+
+    const fileTabs = $("fileTabs");
+    if (art.files.length > 1) {
+      fileTabs.style.display = "inline-flex";
+      fileTabs.innerHTML = "";
+      art.files.forEach((f, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", idx === state.fileTab ? "true" : "false");
+        btn.textContent = f.label;
+        btn.addEventListener("click", () => {
+          state.fileTab = idx;
+          renderClientsAndOutput();
+        });
+        fileTabs.appendChild(btn);
+      });
+    } else {
+      fileTabs.style.display = "none";
+      state.fileTab = 0;
+    }
+
+    const activeFile = art.files[state.fileTab] || art.files[0];
+    $("clientGuide").innerHTML =
+      "<h3>" + art.guideTitle + "</h3><ol>" +
+      art.steps.map((s) => "<li>" + s + "</li>").join("") +
+      "</ol>";
+    $("fileInfo").textContent = "输出文件：" + activeFile.filename + "（" + activeFile.content.split("\n").length + " 行）";
+    $("codeOutput").textContent = activeFile.content;
+  }
+
+  // ==================== QUICK PARSER ====================
+  function parseProxyString(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return null;
+    try {
+      if (/^(https?|socks5h?):\/\//i.test(s)) {
+        const u = new URL(s);
+        const proto = u.protocol.replace(":", "").toLowerCase();
+        return {
+          type: proto.startsWith("socks") ? "socks5" : "http",
+          tls: proto === "https",
+          server: u.hostname,
+          port: u.port || (proto === "https" ? "443" : "10800"),
+          username: decodeURIComponent(u.username || ""),
+          password: decodeURIComponent(u.password || "")
+        };
+      }
+      const parts = s.split(":");
+      if (parts.length === 4) {
+        return { server: parts[0], port: parts[1], username: parts[2], password: parts[3] };
+      }
+      if (parts.length === 2 && /^\d+$/.test(parts[1])) {
+        return { server: parts[0], port: parts[1], username: "", password: "" };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // ==================== LIVE DIAGNOSTICS ====================
+  async function fetchTrace(url) {
+    const t0 = performance.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+      const text = await res.text();
+      const map = {};
+      text.trim().split("\n").forEach((line) => {
+        const idx = line.indexOf("=");
+        if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+      });
+      return { ok: Boolean(map.ip), ip: map.ip || "", loc: map.loc || "", ms: Math.round(performance.now() - t0) };
+    } catch (e) {
+      return { ok: false, error: e.name === "AbortError" ? "超时" : "连接失败" };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchGeo() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch("https://get.geojs.io/v1/ip/geo.json", { cache: "no-store", signal: ctrl.signal });
+      const d = await res.json();
+      return { ok: Boolean(d.ip), ip: d.ip || "", country: d.country_code || "", org: d.organization_name || d.organization || "" };
+    } catch (_) {
+      return { ok: false };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function probeWebRTC() {
+    return new Promise((resolve) => {
+      const RTCPeer = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+      if (!RTCPeer) return resolve({ supported: false, ips: [] });
+      const ips = new Set();
+      let done = false;
+      const pc = new RTCPeer({
+        iceServers: [
+          { urls: "stun:stun.cloudflare.com:3478" },
+          { urls: "stun:stun.l.google.com:19302" }
+        ]
+      });
+      const finish = () => {
+        if (done) return;
+        done = true;
+        try { pc.close(); } catch (_) {}
+        resolve({ supported: true, ips: Array.from(ips) });
+      };
+      pc.createDataChannel("p");
+      pc.onicecandidate = (ev) => {
+        if (!ev || !ev.candidate) { finish(); return; }
+        const c = ev.candidate.candidate || "";
+        const m = c.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+        if (m) {
+          const ip = m[1];
+          if (!/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip)) {
+            ips.add(ip);
+          }
+        }
+      };
+      pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(finish);
+      setTimeout(finish, 3500);
+    });
+  }
+
+  function setDiagRow(prefix, ipText, statusText, statusClass, descText) {
+    $(prefix + "-ip").textContent = maskIpStr(ipText);
+    const st = $(prefix + "-st");
+    st.textContent = statusText;
+    st.className = "status-cell " + statusClass;
+    $(prefix + "-desc").textContent = maskIpStr(descText);
+  }
+
+  function renderDiagResult(d) {
+    if (!d) return;
+    if (d.global.ok) {
+      setDiagRow("d-global", d.global.ip, "已连通 · " + d.global.loc, "status-ok", "延迟 " + d.global.ms + " ms，当前普通海外出口");
+    } else {
+      setDiagRow("d-global", "请求失败", "未连通", "status-err", "无法访问 1.1.1.1/cdn-cgi/trace（" + (d.global.error || "网络异常") + "）");
+    }
+
+    if (d.claude.ok) {
+      const split = d.global.ok && d.claude.ip !== d.global.ip;
+      setDiagRow(
+        "d-claude",
+        d.claude.ip,
+        split ? "独立分流 · " + d.claude.loc : "同出口 · " + d.claude.loc,
+        split ? "status-ok" : "status-warn",
+        split
+          ? "延迟 " + d.claude.ms + " ms，Claude 与普通海外已成功分流至不同出口"
+          : "延迟 " + d.claude.ms + " ms，与普通海外出口 IP 相同（若已配置住宅，请检查住宅组选择）"
+      );
+    } else {
+      setDiagRow("d-claude", "请求失败", "不可达", "status-err", "无法访问 claude.ai/cdn-cgi/trace（若开启了严格模式请确认已选可用住宅节点）");
+    }
+
+    if (d.geo.ok) {
+      setDiagRow("d-isp", d.geo.ip, d.geo.country || "未知", "status-ok", d.geo.org || "已识别公网出口");
+    } else {
+      setDiagRow("d-isp", "查询失败", "跳过", "status-warn", "GeoJS 查询超时，不影响实际代理使用");
+    }
+
+    if (!d.rtc.supported) {
+      setDiagRow("d-rtc", "浏览器已禁用", "无泄漏", "status-ok", "当前浏览器未暴露 WebRTC ICE 候选");
+    } else if (d.rtc.ips.length === 0) {
+      setDiagRow("d-rtc", "未探测到公网 IP", "已拦截", "status-ok", "浏览器 STUN 已被拦截或隐藏，无真实公网 IP 泄漏");
+    } else {
+      setDiagRow("d-rtc", d.rtc.ips.join(", "), "有候选 IP", "status-warn", "探测到公网候选 IP，请核对是否与你本机宽带真实 IP 相同");
+    }
+
+    const tz = d.tz;
+    const isCnTz = /Shanghai|Chongqing|Harbin|Urumqi/i.test(tz);
+    $("d-tz-val").textContent = tz;
+    const tzSt = $("d-tz-st");
+    tzSt.textContent = isCnTz ? "亚洲/中国时区" : "海外时区";
+    tzSt.className = "status-cell " + (isCnTz ? "status-warn" : "status-ok");
+    $("d-tz-desc").textContent = "浏览器语言：" + d.lang + (isCnTz ? "（日常使用无碍；若遇极端风控可留意时区差异）" : "（与海外出口环境一致）");
+  }
+
+  async function runDiagnostics() {
+    const btn = $("runDiagBtn");
+    btn.disabled = true;
+    btn.textContent = "检测中...";
+    ["d-global", "d-claude", "d-isp", "d-rtc"].forEach((p) => {
+      setDiagRow(p, "检测中...", "运行中", "status-idle", "正在并发请求诊断接口...");
+    });
+
+    const [globalRes, claudeRes, geoRes, rtcRes] = await Promise.all([
+      fetchTrace("https://1.1.1.1/cdn-cgi/trace"),
+      fetchTrace("https://claude.ai/cdn-cgi/trace").then((r) => r.ok ? r : fetchTrace("https://api.anthropic.com/cdn-cgi/trace")),
+      fetchGeo(),
+      probeWebRTC()
+    ]);
+
+    state.diagCache = {
+      global: globalRes,
+      claude: claudeRes,
+      geo: geoRes,
+      rtc: rtcRes,
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown",
+      lang: navigator.language || "Unknown"
+    };
+    renderDiagResult(state.diagCache);
+    btn.disabled = false;
+    btn.textContent = "重新体检";
+  }
+
+  // ==================== EVENT WIRING ====================
+  document.querySelectorAll("#regionTabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeRegion = btn.dataset.region;
+      syncRegionFormFromState();
+    });
+  });
+
+  function updateCurrentRegion() {
+    const cfg = state.regions[state.activeRegion];
+    cfg.type = $("resType").value;
+    cfg.server = $("resServer").value;
+    cfg.port = $("resPort").value;
+    cfg.username = $("resUser").value;
+    cfg.password = $("resPass").value;
+    cfg.tls = $("resTls").checked;
+    cfg.udp = $("resUdp").checked;
+    syncRegionFormFromState();
+    renderClientsAndOutput();
+  }
+
+  ["resType", "resServer", "resPort", "resUser", "resPass", "resTls", "resUdp"].forEach((id) => {
+    $(id).addEventListener("input", updateCurrentRegion);
+    $(id).addEventListener("change", updateCurrentRegion);
+  });
+
+  $("clearRegionBtn").addEventListener("click", () => {
+    const cfg = state.regions[state.activeRegion];
+    cfg.server = "";
+    cfg.username = "";
+    cfg.password = "";
+    syncRegionFormFromState();
+    renderClientsAndOutput();
+    showToast("已清空 " + state.activeRegion + " 地区配置");
+  });
+
+  $("passToggle").addEventListener("click", () => {
+    const inp = $("resPass");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("passToggle").textContent = show ? "隐藏" : "显示";
+  });
+
+  function handleQuickParse() {
+    const parsed = parseProxyString($("quickPaste").value);
+    if (!parsed) { showToast("格式未识别，支持 http://user:pass@host:port 或 host:port:user:pass"); return; }
+    const cfg = state.regions[state.activeRegion];
+    if (parsed.type) cfg.type = parsed.type;
+    if (typeof parsed.tls === "boolean") cfg.tls = parsed.tls;
+    cfg.server = parsed.server || "";
+    cfg.port = parsed.port || cfg.port;
+    cfg.username = parsed.username || "";
+    cfg.password = parsed.password || "";
+    $("quickPaste").value = "";
+    syncRegionFormFromState();
+    renderClientsAndOutput();
+    showToast("已解析填入 " + state.activeRegion + " 住宅配置");
+  }
+  $("parseBtn").addEventListener("click", handleQuickParse);
+  $("quickPaste").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); handleQuickParse(); } });
+
+  ["airportGroup", "subUrl", "vpsServer", "vpsPort", "vpsUuid", "vpsSni", "vpsPbk", "vpsSid"].forEach((id) => {
+    $(id).addEventListener("input", () => {
+      state.airportGroup = $("airportGroup").value;
+      state.subUrl = $("subUrl").value;
+      state.vps.server = $("vpsServer").value;
+      state.vps.port = $("vpsPort").value;
+      state.vps.uuid = $("vpsUuid").value;
+      state.vps.sni = $("vpsSni").value;
+      state.vps.pbk = $("vpsPbk").value;
+      state.vps.sid = $("vpsSid").value;
+      syncRegionFormFromState();
+      renderClientsAndOutput();
+    });
+  });
+
+  const optMap = [
+    ["optAi", "ai"], ["optSocial", "social"], ["optTgSplit", "tgSplit"],
+    ["optApple", "apple"], ["optDomestic", "domestic"], ["optClaudePay", "claudePay"],
+    ["optBlockV6", "blockV6"], ["optFailClosed", "failClosed"]
+  ];
+  optMap.forEach(([id, key]) => {
+    $(id).addEventListener("change", () => {
+      state.opts[key] = $(id).checked;
+      renderClientsAndOutput();
+    });
+  });
+
+  document.querySelectorAll("#deviceTabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.device = btn.dataset.device;
+      document.querySelectorAll("#deviceTabs button").forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+      state.fileTab = 0;
+      renderClientsAndOutput();
+    });
+  });
+
+  $("copyBtn").addEventListener("click", async () => {
+    const art = getClientArtifacts();
+    const activeFile = art.files[state.fileTab] || art.files[0];
+    try {
+      await navigator.clipboard.writeText(activeFile.content);
+      showToast("已复制 " + activeFile.filename);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = activeFile.content;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("已复制 " + activeFile.filename);
+    }
+  });
+
+  $("downloadBtn").addEventListener("click", () => {
+    const art = getClientArtifacts();
+    const activeFile = art.files[state.fileTab] || art.files[0];
+    const blob = new Blob([activeFile.content], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = activeFile.filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("已开始下载 " + activeFile.filename);
+  });
+
+  $("runDiagBtn").addEventListener("click", runDiagnostics);
+  $("maskIpCheck").addEventListener("change", () => {
+    state.maskIp = $("maskIpCheck").checked;
+    if (state.diagCache) renderDiagResult(state.diagCache);
+  });
+
+  $("themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    const cur = root.getAttribute("data-theme");
+    const isDark = cur === "dark" || (!cur && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = isDark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    localStorage.setItem("ac_theme", next);
+  });
+
+  const savedTheme = localStorage.getItem("ac_theme");
+  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+  syncRegionFormFromState();
+  renderClientsAndOutput();
+})();
+</script>
+</body>
+</html>

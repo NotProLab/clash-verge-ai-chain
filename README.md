@@ -5,6 +5,9 @@
 > **适用系统**：macOS（重点优化，涵盖 Mac 外区服务）& Windows / Linux 通用  
 > **目标效果**：换任意机场免改脚本 · 零 DNS/WebRTC 泄漏 · 300M 宽带 TUN 满速 · AI/社交双跳住宅代理 · Telegram 大视频零耗家宽 · 国内创作者后台不风控 · Mac 外区服务开箱可用
 
+> **在线交互式配置生成器 & 实时体检台**：👉 **[点击打开网页版工具（支持 Clash Verge Rev / Clash Party / FlClash / Clash Mi / 小火箭 / Surge / Loon）](https://notprolab.github.io/clash-verge-ai-chain/)**  
+> 纯浏览器本地生成（零上传），支持多国住宅、苹果移动端 **Clash Mi** 完整 YAML 一键导出，内置出口对比与 WebRTC 实时检测。
+
 > **快速获取配置文件**：直接打开或下载本仓库根目录下的 [`Merge.yaml`](./Merge.yaml)（全局覆写配置）与 [`Script.js`](./Script.js)（全局扩展脚本），即可对照下方手册一步步落地。
 
 ---
