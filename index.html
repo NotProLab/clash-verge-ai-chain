@@ -542,7 +542,11 @@
     font-size: var(--text-body);
     color: var(--text);
   }
-  .client-guide li { margin-bottom: 4px; }
+  .client-guide li {
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
   .client-guide li:last-child { margin-bottom: 0; }
 
   .code-toolbar {
@@ -606,6 +610,15 @@
     max-height: 440px;
     overflow: auto;
     tab-size: 2;
+  }
+  pre.code-view code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+    color: inherit;
+    font-size: inherit;
+    display: block;
   }
 
   /* Diagnostics Workbench (Step 4) */
