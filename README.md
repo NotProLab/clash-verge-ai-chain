@@ -1131,3 +1131,9 @@ function main(config) {
 ### Q7：安全边界提醒（Kill Switch 与凭据保护）
 - **操作系统级 Kill Switch**：`strict-route: true` 只在 Mihomo 运行时生效；如果 Clash 进程异常崩溃或被退出，需要极端防直连泄漏的场景应额外配合系统防火墙（如 macOS `pf`）阻断公网直连。
 - **凭据安全**：一旦在本地 `Script.js` 中填入了真实的家宽 IP、Token、账号密码或 VPS UUID，**绝不要直接把文件发给别人或提交到 GitHub**；如曾不小心粘贴到公共平台或截图暴露，请立即在服务商后台轮换凭据。
+
+---
+
+## 致谢
+
+本项目网页端「纯前端配置生成 + 在线出口体检」的交互思路，以及部分 Claude 支付与过盾域名参考，受开源项目 [0xkaka/homeport](https://github.com/0xkaka/homeport) 启发，配置内核与多端实现由本项目独立编写，特此致谢。
