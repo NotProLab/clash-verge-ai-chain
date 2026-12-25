@@ -1096,6 +1096,30 @@ function main(config) {
 | **6** | **TUN 真实网速** | 打开 YouTube 播 4K/8K 视频（右键「详细统计信息」看 `Connection Speed`）或使用 `https://www.speedtest.cn` | 跑满本地宽带或机场单节点上限（实测 300M 宽带可达 ~299 Mbps） |
 | **7** | **Apple 外区出口** | 终端运行：`curl -s https://gspe1-ssl.ls.apple.com/pep/gcc` | 返回 **`US`**（或 `GB`/`CA`/`AU`），彻底退出（`Cmd + Q`）重开 Apple News 加载正常 |
 
+### 8.1 终端 CLI Agent 独立验收（防止浏览器绿了、终端走偏）
+
+浏览器测通**不代表**终端里的 Claude Code / Codex / Gemini CLI 也走对了静态住宅出口——Node.js 进程很容易被 `~/.zshrc` / `~/.bashrc` 中残留的 `HTTPS_PROXY` 环境变量或双栈 IPv6 带偏。配完后建议在终端执行以下一键验收：
+
+```bash
+# 1. 检查是否残留旧代理环境变量（纯 TUN 模式下应输出为空；若有请清理 shell 配置）
+env | grep -iE 'proxy|no_proxy'
+
+# 2. 核对终端访问 Claude 的实际出口 IP 是否与浏览器一致
+curl -s https://claude.ai/cdn-cgi/trace | grep -E 'ip=|loc='
+
+# 3. 核对终端当前出口 ASN 与运营商归属
+curl -s https://get.geojs.io/v1/ip/geo.json
+
+# 4. 确认 Fake-IP DNS 已接管（应返回 198.18.x.x，而非本地运营商解析结果）
+dig +short api.anthropic.com
+
+# 5. 实测各 AI 端点的 DNS / TCP / TLS 握手与首包延迟
+for u in https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; do
+  printf "%-42s " "$u"
+  curl -s -o /dev/null -w "dns:%{time_namelookup}s tcp:%{time_connect}s tls:%{time_appconnect}s ttfb:%{time_starttransfer}s\n" --max-time 8 "$u"
+done
+```
+
 ---
 
 ## 9. 高频踩坑与排错指南（FAQ 速查）
