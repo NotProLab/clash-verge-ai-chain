@@ -1,0 +1,131 @@
+# Clash Verge Rev / Mihomo 轻量化全局覆写配置 v1.3.2（公开分享版）
+#
+# 核心目标：
+# 1. macOS TUN 满速（mtu: 9000 + strict-route + DNS 劫持）
+# 2. 零 DNS 泄漏（海外走加密 DoH 经自建主线路，清空 fallback: [] 杜绝并发查询泄漏）
+# 3. 国内 CDN 不掉速（geosite:cn 与 DIRECT 走国内 IP 字面量加密 DoH）
+# 4. 完整兼容 Apple 外区生态（fake-ip-filter 使用 +. 前缀 + Apple 外区域名显式走海外 DoH）
+#
+# 注意：请在 Clash Verge Rev 设置中【关闭】GUI 自带的“DNS 覆写”开关，避免冲突。
+
+ipv6: true
+unified-delay: true
+# 必须保持 strict，脚本中的浏览器 WebRTC STUN 拦截依赖 PROCESS-NAME 匹配
+find-process-mode: strict
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+tun:
+  enable: true
+  stack: mixed
+  mtu: 9000
+  auto-route: true
+  strict-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  # 顶层 false，仅对 HTTP/TLS 启用目标重写；QUIC 不重写，避免破坏 HTTP/3
+  override-destination: false
+  sniff:
+    HTTP:
+      ports:
+        - 80
+        - 8080-8880
+      override-destination: true
+    TLS:
+      ports:
+        - 443
+        - 8443
+      override-destination: true
+    QUIC:
+      ports:
+        - 443
+        - 8443
+      override-destination: false
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+    - "dlg.io.mi.com"
+    - "+.cloudflare-ech.com"
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fdfe:dcba:9876::1/64
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    # 仅本地域名绕过 Fake-IP（不写宽泛 +.arpa，避免公网 PTR 反查泄漏）
+    - "+.lan"
+    - "+.local"
+    - "+.localhost"
+    - "+.localdomain"
+    - "+.home.arpa"
+    - "localhost"
+    # 系统连通性检测与 NTP
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.push.apple.com"
+    - "+.pool.ntp.org"
+    - "+.ntp.org.cn"
+    - "time.*.com"
+    - "time.*.gov"
+    - "time.*.apple.com"
+    - "ntp.*.com"
+    # Apple 生态核心域名（使用 +. 前缀匹配多级子域，保障外区服务与 iCloud 稳定）
+    - "+.apple.com"
+    - "+.aaplimg.com"
+    - "+.icloud.com"
+    - "+.cdn-apple.com"
+    - "+.apple.news"
+  prefer-h3: false
+  respect-rules: true
+  use-hosts: true
+  use-system-hosts: true
+
+  # 引导 DNS：必须为 IP 或 IP 字面量 DoH，无需明文解析 DoH 域名
+  default-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+
+  # 仅用于解析机场代理节点自身域名（直连国内加密 DoH，避免解析节点时循环依赖或海外 DoH 超时）
+  proxy-server-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+
+  # 海外/默认 DNS：经「自建主线路选择」加密转发，绝不发往国内 DNS
+  nameserver:
+    - "https://1.1.1.1/dns-query#自建主线路选择"
+    - "https://8.8.8.8/dns-query#自建主线路选择"
+
+  # 清空 fallback！这是杜绝「国内 nameserver + 海外 fallback 并发查询导致 DNS 泄漏」的核心
+  fallback: []
+
+  # 精细域名 DNS 分流（越具体优先级越高）
+  nameserver-policy:
+    # 1. 局域网交由本地系统 DNS（公司/家庭内网域名可按需追加）
+    "+.lan,+.local,+.localhost,+.localdomain,+.home.arpa": "system"
+    # 2. Apple 外区核心域名显式走海外加密 DoH，避免因 +.apple.com 命中 geosite:cn 误走国内 DNS
+    "+.ls.apple.com,+.apple-mapkit.com,+.news-edge.apple.com,+.news-events.apple.com,+.news-client.apple.com,+.news-assets.apple.com,+.news-client-search.apple.com,+.news-data.apple.com,+.news-sports-events.apple.com,+.newsletter-edge.apple.com,+.iadsdk.apple.com,+.iadsdk.apple.com.akadns.net,+.apple.news,+.gateway.icloud.com,+.fe2.apple-dns.net,+.bag.itunes.apple.com,+.amp-api.itunes.apple.com,+.tv.apple.com,+.uts-api.itunes.apple.com,+.books.apple.com,+.podcasts.apple.com,+.guzzoni.apple.com,+.smoot.apple.com,+.apple-relay.apple.com,+.apple-relay.cloudflare.com,+.apple-relay.fastly-edge.com,+.apple-cloudkit.com":
+      - "https://1.1.1.1/dns-query#自建主线路选择"
+      - "https://8.8.8.8/dns-query#自建主线路选择"
+    # 3. 国内域名直接走国内加密 DoH 拿到最优国内 CDN IP，不绕海外、不掉速
+    "geosite:cn":
+      - "https://223.5.5.5/dns-query#DIRECT"
+      - "https://1.12.12.12/dns-query#DIRECT"
+
+  # 命中 DIRECT 直连规则（如头条号、小红书、国内站）走国内加密 DoH 解析
+  direct-nameserver:
+    - "https://223.5.5.5/dns-query#DIRECT"
+    - "https://1.12.12.12/dns-query#DIRECT"
+  direct-nameserver-follow-policy: true
