@@ -1,19 +1,20 @@
 /**
- * Clash Verge Rev / Mihomo 全能轻量化智能分流扩展脚本 v1.3.2（公开分享版）
+ * Clash Verge Rev / Mihomo 全能轻量化智能分流扩展脚本 v1.3.3（公开分享版）
  *
  * 核心能力：
- * 1. 自动适配任意机场（优先精确匹配 -> 常见白名单 -> 安全启发式识别，可开启严格 Fail-Closed）
+ * 1. 自动适配任意机场（优先精确匹配 -> 常见白名单 -> MATCH 规则反查 -> 安全启发式识别，可开启严格 Fail-Closed）
  * 2. AI 与海外社交平台支持「主线路 -> 住宅家宽」双跳链式代理（未填家宽前可开箱即用，填完自动生效）
  * 3. Telegram 独立分组：默认走主线路（大视频零耗家宽、支持语音通话），面板可一键切住宅
  * 4. Apple 外区服务独立分组：自动挑选当前机场的美/英/加/澳节点（不耗家宽），换机场不失效
  * 5. 国内创作平台（头条号 / 小红书创作中心）置顶直连，防异地风控与打不开
- * 6. 自动给机场原有缺失 no-resolve 的 IP-CIDR/IP-CIDR6 补齐 no-resolve，根治国内站绕海外与 DNS 泄漏
- * 7. 严格幂等清理：反复切换/重载订阅不会产生重复规则或脏策略组
+ * 6. 可选一键开启 Claude 支付/过盾/风控同源一致化 + Anthropic IPv6 阻断（稳定走 IPv4 住宅通道）
+ * 7. 自动给机场原有缺失 no-resolve 的 IP-CIDR/IP-CIDR6 补齐 no-resolve，根治国内站绕海外与 DNS 泄漏
+ * 8. 严格幂等清理：反复切换/重载订阅不会产生重复规则或脏策略组
  *
  * ⚠️ 安全提醒：填入真实代理凭据后，切勿将本脚本上传公开仓库或发给他人！
  */
 
-const VERSION = "1.3.2-public";
+const VERSION = "1.3.3-public";
 
 // ==================== 1. 功能开关与偏好设置 ====================
 const OPTIONS = {
@@ -54,6 +55,14 @@ const OPTIONS = {
 
   // Google 登录认证随 AI 住宅出口（不把整个 google.com 拉进家宽，避免 YouTube/搜索耗费家宽流量）
   routeGoogleAuth: true,
+
+  // Claude 支付 / 验证码 / 风控遥测同源一致化开关：
+  // false（日常默认，省家宽流量）；
+  // true（注册 Claude 账号、绑卡订阅 Pro/Max 或频繁弹 Cloudflare 盾时临时开启，保证过盾与支付页与主请求同 IP）。
+  routeClaudePaymentAndCaptcha: false,
+
+  // 已配置住宅代理时，阻断 Anthropic IPv6 段（2607:6bc0::/32），逼迫客户端稳定走 IPv4 住宅通道，防 IPv6 走漏或卡顿
+  blockAnthropicIpv6: true,
 
   // Apple 外区服务独立分流（Apple News / 国际版地图 / TV+ / 聚焦与天气等）
   enableAppleOverseasGroup: true,
@@ -210,13 +219,14 @@ function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function detectAirportMainGroup(groups) {
+function detectAirportMainGroup(groups, rules) {
   const selectGroups = groups.filter((g) => g && g.type === "select" && g.name);
+  const selectByName = new Map(selectGroups.map((g) => [g.name, g]));
 
   // 1. 最高优先级：用户显式指定
   const requested = String(OPTIONS.airportMainGroupName || "").trim();
   if (requested) {
-    const hit = selectGroups.find((g) => g.name === requested);
+    const hit = selectByName.get(requested);
     if (hit) return hit;
     warn("找不到指定机场主组：" + requested + "，已 fail-closed 为 REJECT。");
     return null;
@@ -241,7 +251,26 @@ function detectAirportMainGroup(groups) {
     return null;
   }
 
-  // 3. 通用启发式识别（仅非严格模式启用）：跳过常见子应用、广告、直连与漏网分组
+  // 3. 反查原订阅最后一条 MATCH / FINAL 规则指向的 select 组（排除 DIRECT / REJECT / 漏网之鱼）
+  const unsafeMatchGroupRegex = /(漏网|Final|故障|直连|国内|广告|拦截|测速|自动)/i;
+  if (Array.isArray(rules)) {
+    for (let i = rules.length - 1; i >= 0; i--) {
+      if (typeof rules[i] !== "string") continue;
+      const parts = rules[i].split(",").map((x) => x.trim());
+      if (!/^(MATCH|FINAL)$/i.test(parts[0])) continue;
+      const candidate = selectByName.get(parts[1]);
+      if (
+        candidate &&
+        !unsafeMatchGroupRegex.test(candidate.name) &&
+        (!Array.isArray(candidate.proxies) || !["DIRECT", "REJECT", "PASS"].includes(candidate.proxies[0]))
+      ) {
+        return candidate;
+      }
+      break;
+    }
+  }
+
+  // 4. 通用启发式识别（仅非严格模式启用）：跳过常见子应用、广告、直连与漏网分组
   const subAppRegex = /(AI|OpenAI|ChatGPT|Claude|Gemini|Netflix|Disney|YouTube|Spotify|Telegram|Apple|Microsoft|Google|Bilibili|TikTok|PayPal|Steam|Bahamut|广告|拦截|直连|国内|漏网|Final|故障|测速|自动)/i;
   const fallback = selectGroups.find(
     (g) =>
@@ -327,7 +356,7 @@ function main(config) {
   delete config["sub-rules"][SUBRULE.SOCIAL_UDP];
 
   // 1. 识别机场主节点 select 组
-  const airportGroup = detectAirportMainGroup(config["proxy-groups"]);
+  const airportGroup = detectAirportMainGroup(config["proxy-groups"], config.rules);
 
   // 2. 注入已配置的自建 VPS 与住宅代理节点
   const hasSelfVps = isSelfVpsConfigured(SELF_VPS);
@@ -437,17 +466,33 @@ function main(config) {
     { match: "DOMAIN-SUFFIX,sora.com" },
     { match: "DOMAIN,openai.auth0.com" },
 
-    // Anthropic / Claude / Claude Code / MCP
+    // Anthropic / Claude / Claude Code / MCP 及官方周边精确域 + IPv4 段
     { match: "DOMAIN-SUFFIX,anthropic.com" },
     { match: "DOMAIN-SUFFIX,claude.ai" },
     { match: "DOMAIN-SUFFIX,claude.com" },
     { match: "DOMAIN-SUFFIX,clau.de" },
+    { match: "DOMAIN-SUFFIX,claude.app" },
+    { match: "DOMAIN-SUFFIX,claude.dev" },
+    { match: "DOMAIN-SUFFIX,claude.site" },
+    { match: "DOMAIN-SUFFIX,claude.new" },
+    { match: "DOMAIN-SUFFIX,claudeacademy.com" },
+    { match: "DOMAIN-SUFFIX,claudepages.dev" },
+    { match: "DOMAIN-SUFFIX,claudestudio.com" },
+    { match: "DOMAIN-SUFFIX,ant.dev" },
+    { match: "DOMAIN-SUFFIX,anthropic.team" },
+    { match: "DOMAIN-SUFFIX,antspace.dev" },
+    { match: "DOMAIN-SUFFIX,chatbotclaude.com" },
+    { match: "DOMAIN-SUFFIX,modelcontextprotocol.io" },
     { match: "DOMAIN-SUFFIX,claudemcpclient.com" },
     { match: "DOMAIN-SUFFIX,claudemcpcontent.com" },
     { match: "DOMAIN-SUFFIX,claudeusercontent.com" },
+    { match: "DOMAIN,servd-anthropic-website.b-cdn.net" },
+    { match: "DOMAIN,anthropic.com.cdn.cloudflare.net" },
+    { match: "DOMAIN,anthropic-com.ghost.io" },
     { match: "DOMAIN,anthropic.auth0.com" },
     { match: "DOMAIN-SUFFIX,withpersona.com" },
     { match: "DOMAIN-SUFFIX,frompersona.com" },
+    { match: "IP-CIDR,160.79.104.0/21", noResolve: true },
 
     // Google Gemini / AI Studio / NotebookLM / Antigravity / Cloud Code
     { match: "DOMAIN-SUFFIX,gemini.google.com" },
@@ -500,6 +545,32 @@ function main(config) {
       { match: "DOMAIN,oauth2.googleapis.com" },
       { match: "DOMAIN,securetoken.googleapis.com" },
       { match: "DOMAIN,identitytoolkit.googleapis.com" }
+    );
+  }
+
+  if (OPTIONS.routeClaudePaymentAndCaptcha) {
+    aiMatchers.push(
+      // 验证码 / 人机盾（注册、过盾、防反复验证）
+      { match: "DOMAIN-SUFFIX,challenges.cloudflare.com" },
+      { match: "DOMAIN-SUFFIX,hcaptcha.com" },
+      { match: "DOMAIN-SUFFIX,recaptcha.net" },
+      // 支付与 KYC（绑卡订阅 Pro / Max）
+      { match: "DOMAIN-SUFFIX,stripe.com" },
+      { match: "DOMAIN-SUFFIX,stripe.network" },
+      { match: "DOMAIN-SUFFIX,stripecdn.com" },
+      { match: "DOMAIN,r.stripe.com" },
+      { match: "DOMAIN-SUFFIX,yoti.com" },
+      // 风控与遥测同源一致化
+      { match: "DOMAIN-SUFFIX,statsigapi.net" },
+      { match: "DOMAIN-SUFFIX,siftscience.com" },
+      { match: "DOMAIN-SUFFIX,usefathom.com" },
+      { match: "DOMAIN-SUFFIX,intercom.io" },
+      { match: "DOMAIN-SUFFIX,intercomcdn.com" },
+      { match: "DOMAIN-SUFFIX,intercomassets.com" },
+      { match: "DOMAIN-SUFFIX,intercom-messenger.com" },
+      { match: "DOMAIN-SUFFIX,us5.datadoghq.com" },
+      { match: "DOMAIN-SUFFIX,browser-intake-us5-datadoghq.com" },
+      { match: "DOMAIN-SUFFIX,us.sentry.io" }
     );
   }
 
@@ -665,6 +736,10 @@ function main(config) {
       const processExpr = procRules.length === 1 ? procRules[0] : "(OR,(" + procRules.join(",") + "))";
       securityRules.push("AND,((NETWORK,udp)," + portsOrDomain + "," + processExpr + "),REJECT");
     }
+  }
+
+  if (OPTIONS.blockAnthropicIpv6 && residentialNames.length > 0) {
+    securityRules.push("IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve");
   }
 
   if (shouldBlockAiSocialUdp) {
