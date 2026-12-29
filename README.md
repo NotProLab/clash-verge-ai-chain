@@ -158,10 +158,10 @@ sniffer:
 dns:
   enable: true
   listen: 127.0.0.1:1053
-  ipv6: true
+  # 保留顶层 ipv6: true（兼容纯 IPv6 VPS 拨号），关闭 dns.ipv6 消除无 IPv6 网络下的回退卡顿与双栈泄漏
+  ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
-  fake-ip-range6: fdfe:dcba:9876::1/64
   fake-ip-filter-mode: blacklist
   fake-ip-filter:
     # 仅本地域名绕过 Fake-IP（不写宽泛 +.arpa，避免公网 PTR 反查泄漏）
@@ -1152,7 +1152,11 @@ done
 - **提示 `Feed Unavailable`**：在终端运行 `curl -s https://gspe1-ssl.ls.apple.com/pep/gcc`，若返回 `CN`/`JP`/`HK`，去 Clash Verge 面板把 **`自建Apple外区`** 切到一个可用的**美国节点**，点「关闭全部连接」，然后 `Cmd + Q` 彻底退出重开 Apple News。
 - **新闻已加载但弹出 *"This channel isn't currently available in your region"***：去 **App Store** 退出当前非美区账号，改登美区 Apple ID 后重启 Apple News。
 
-### Q7：安全边界提醒（Kill Switch 与凭据保护）
+### Q7：家里有 IPv6（连纯 IPv6 VPS）、公司没有 IPv6 怎么兼顾？
+- 本配置默认采用 **「顶层 `ipv6: true` + `dns.ipv6: false`」** 组合：顶层 `ipv6: true` 确保家里能直连纯 IPv6 VPS 节点，而 `dns.ipv6: false` 让系统不再查询 AAAA 记录，彻底消除在纯 IPv4 公司网络下的直连回退卡顿与双栈泄漏。
+- 从家里带电脑到公司时，只需在 Clash Verge「代理」面板把 **`自建主线路选择`** 从自建 IPv6 VPS 手动点一下切到你的**机场主分组**（回家再点回），全机流量与 AI 住宅双跳第一跳会自动同步切换。
+
+### Q8：安全边界提醒（Kill Switch 与凭据保护）
 - **操作系统级 Kill Switch**：`strict-route: true` 只在 Mihomo 运行时生效；如果 Clash 进程异常崩溃或被退出，需要极端防直连泄漏的场景应额外配合系统防火墙（如 macOS `pf`）阻断公网直连。
 - **凭据安全**：一旦在本地 `Script.js` 中填入了真实的家宽 IP、Token、账号密码或 VPS UUID，**绝不要直接把文件发给别人或提交到 GitHub**；如曾不小心粘贴到公共平台或截图暴露，请立即在服务商后台轮换凭据。
 

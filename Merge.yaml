@@ -59,10 +59,10 @@ sniffer:
 dns:
   enable: true
   listen: 127.0.0.1:1053
-  ipv6: true
+  # 保留顶层 ipv6: true（兼容纯 IPv6 VPS 拨号），关闭 dns.ipv6 消除无 IPv6 网络下的回退卡顿与双栈泄漏
+  ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
-  fake-ip-range6: fdfe:dcba:9876::1/64
   fake-ip-filter-mode: blacklist
   fake-ip-filter:
     # 仅本地域名绕过 Fake-IP（不写宽泛 +.arpa，避免公网 PTR 反查泄漏）
